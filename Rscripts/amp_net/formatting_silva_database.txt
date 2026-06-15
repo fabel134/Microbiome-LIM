@@ -1,0 +1,30 @@
+awk '
+BEGIN { OFS="" }
+/^>/ {
+  header=$0
+  sub(/^>/, "", header)
+
+  id=header
+  sub(/ .*/, "", id)
+
+  tax=header
+  sub(/^[^ ]+ /, "", tax)
+  gsub(/ /, "_", tax)
+
+  n=split(tax, a, ";")
+  prefix[1]="d"; prefix[2]="p"; prefix[3]="c"; prefix[4]="o"; prefix[5]="f"; prefix[6]="g"; prefix[7]="s"
+
+  printf ">" id ";tax="
+  first=1
+  for (i=1; i<=n && i<=7; i++) {
+    if (a[i] != "") {
+      if (!first) printf ","
+      printf prefix[i] ":" a[i]
+      first=0
+    }
+  }
+  printf "\n"
+  next
+}
+{ print }
+' SILVA_138.2_SSURef_NR99_tax_silva.fasta > SILVA_138.2_SSURef_NR99_tax_silva.sintax.fasta
