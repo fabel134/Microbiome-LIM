@@ -4,8 +4,9 @@ Scripts for the bioinformatic analyses of the Laboratory of Microbial Interactio
 the agave microbiome with mVOCs and SynComs, 16S/ITS amplicons from San Juan Raya, and
 metagenomics.
 
-This repository holds **code only**. Raw data and results live on the group's servers;
-each folder states which files it needs and where to set their paths.
+This repository holds **code only**. The data are deposited in public archives (see
+[Data availability](#data-availability)); each folder states which files it needs and where
+to set their paths.
 
 ## Contents
 
@@ -17,6 +18,16 @@ each folder states which files it needs and where to set their paths.
 | [`scripts_metagenomics/`](scripts_metagenomics/) | Metagenomics workflow (filtering, trimming, assembly, binning, taxonomic assignment), one version per server: `mazorka` (PBS), `betterlab`, `alnitak` | Works on each server |
 | [`backup_BT/`](backup_BT/) | Mixed backup: 8 scripts identical to `scripts_metagenomics/betterlab/` and `Rscripts/`, plus scripts found only here (`pipelines/`, `kell-neo/`, `statics/`) and data | To be reorganized (see "To do") |
 | [`LabRot/`](LabRot/) | Slides and scripts from the lab rotation | Archived |
+
+## Data availability
+
+All scripts used in this study are available in this repository
+(https://github.com/fabel134/Microbiome-LIM).
+
+| Data | Where |
+|---|---|
+| Processed data needed to reproduce the analyses: OTU tables, taxonomic assignments, representative OTU sequences, sample metadata and leaf measurements | Zenodo: [10.5281/zenodo.25224763](https://doi.org/10.5281/zenodo.25224763) |
+| Raw amplicon sequencing reads (16S rRNA gene V4 region and ITS2) and their sample metadata | NCBI Sequence Read Archive, BioProject [PRJNA1499858](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1499858) |
 
 ## Reproducing the SynCom article
 
@@ -41,7 +52,5 @@ bash run-all.sh all
    duplicated. Git keeps the history of anything removed.
 3. **Data in the repository:** `backup_BT/` includes tables, Kraken reports and an `.RDS`
    file; data should live on the server and be documented here, not versioned.
-4. **Data availability for the journal:** deposit the reads in SRA/ENA and the processed
-   and morphology tables in Zenodo or Dryad, and cite their identifiers here.
-5. **Archived version of the code:** when the article is accepted, create a *release* and
+4. **Archived version of the code:** when the article is accepted, create a *release* and
    archive it in Zenodo to get a DOI.
