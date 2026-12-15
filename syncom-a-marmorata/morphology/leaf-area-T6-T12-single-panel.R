@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 # =============================================================================
 # leaf-area-T6-T12-single-panel.R
-# Leaf area (largo x ancho, no k) for MOCK / PFC / PFCS at T6, T12M, T12P in a
+# Leaf area (length x width, no k) for MOCK / PFC / PFCS at T6, T12M, T12P in a
 # single panel (T6 shown once). T18 excluded (MOCK n=1 mono, n=2 poli).
 # Model: log(area) ~ 0 + cell(time x treatment) + (1 | plant)  [nlme, REML]
 # Contrasts vs MOCK within each time; BH-FDR over the 6 contrasts.
@@ -78,4 +78,4 @@ p <- ggplot(d, aes(tiempo, area)) +
   tema
 ggsave(file.path(out_dir, "leaf-area-T6-T12-single-panel.png"), p, width = 10, height = 6.5, dpi = 300)
 ggsave(file.path(out_dir, "leaf-area-T6-T12-single-panel.pdf"), p, width = 10, height = 6.5, device = grDevices::pdf, useDingbats = FALSE)
-cat("Plantas:", n_distinct(d$plant_id), " mediciones:", nrow(d), " ICC:", round(vc[1] / sum(vc), 2), "\n")
+cat("Plants:", n_distinct(d$plant_id), " measurements:", nrow(d), " ICC:", round(vc[1] / sum(vc), 2), "\n")

@@ -1,6 +1,6 @@
 #!/usr/bin/env Rscript
 # =============================================================================
-# growth-per-month-group-means.R
+# growth-per-month-group-means-no-T18.R
 # Leaf growth (cm/month) split by Monocultivo / Policultivo, computing EVERY
 # interval with the group-mean formula used for T0 -> T6:
 #   rate = (mean of group at t2 - mean of group at t1) / months(t1 -> t2)
@@ -8,7 +8,7 @@
 # the same at t1 and t2. T6 (pre-transplant) is the start for both systems.
 # CI95% and comparison vs MOCK by bootstrap (resampling plants within each
 # group); bootstrap p adjusted by FDR (BH) per variable.
-# Usage: Rscript growth-per-month-group-means.R <clean-data-with-plant-id.csv> <out_dir>
+# Usage: Rscript growth-per-month-group-means-no-T18.R <clean-data-with-plant-id.csv> <out_dir>
 # =============================================================================
 suppressPackageStartupMessages({ library(dplyr); library(tidyr); library(ggplot2) })
 args <- commandArgs(trailingOnly = TRUE)
@@ -110,4 +110,4 @@ p <- ggplot(fig, aes(intervalo_lab, tasa, group = tratamiento)) +
          "n.e. = no estimable: algún grupo (MOCK o tratamiento, al inicio o al final) tiene menos de 3 plantas.  *** p<0.001  ** p<0.01  * p<0.05  ns = no significativo.")) +
   theme_bw(base_family = "sans") + tema
 ggsave(file.path(out_dir, "growth-cm-per-month-mono-poli-group-means-no-T18.png"), p, width = 14, height = 8.5, dpi = 300)
-cat("Listo:", normalizePath(out_dir), "\n")
+cat("Done:", normalizePath(out_dir), "\n")

@@ -1,10 +1,10 @@
 # =============================================================================
-#  FUNCIONES — Diversidad alfa y beta ampliada (SynComs, Agave marmorata)
-#  Cargado por 5.-DiversityAnalysis-T12-ITS-16S-extended.R. No contiene
-#  parámetros: todo lo editable está en config-diversity-extended.R
+#  FUNCTIONS — Extended alpha and beta diversity (SynComs, Agave marmorata)
+#  Loaded by 5.-DiversityAnalysis-T12-ITS-16S-extended.R. Contains no
+#  parameters: everything editable is in config-diversity-extended.R
 # =============================================================================
 
-# ------------------------------------------------------------ utilidades ----
+# ------------------------------------------------------------ utilities -----
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0) b else a
 fmt_p   <- function(p) ifelse(is.na(p), "NA", ifelse(p < 0.001, formatC(p, format = "e", digits = 1),
                                                     formatC(p, format = "f", digits = 3)))
@@ -22,7 +22,7 @@ bind_rows_safe <- function(lst) {
   out <- do.call(rbind, lst); rownames(out) <- NULL; out
 }
 
-# ------------------------------------------------------------ registro ------
+# ------------------------------------------------------------ logging -------
 .LOG <- new.env()
 .LOG$file <- NULL; .LOG$skips <- list(); .LOG$figs <- list()
 logmsg <- function(...) {
@@ -36,7 +36,7 @@ log_skip <- function(amplicon, analysis, design_id, panel, reason) {
     panel = panel, reason = reason, stringsAsFactors = FALSE)
 }
 log_fig <- function(row) {
-  if (length(row$file) == 0) return(invisible(NULL))   # la figura no se pudo guardar (ya registrado)
+  if (length(row$file) == 0) return(invisible(NULL))   # the figure could not be saved (already logged)
   .LOG$figs[[length(.LOG$figs) + 1]] <- as.data.frame(row, stringsAsFactors = FALSE)
 }
 
@@ -50,28 +50,28 @@ make_run_dir <- function(root) {
   d
 }
 
-# --------------------------------------------------------- carga de datos ---
+# --------------------------------------------------------- data loading -----
 load_amplicon <- function(amp, cfg) {
   dir   <- cfg$input_dir[[amp]]
   f_otu <- file.path(dir, paste("otu.table", cfg$data_name, "txt", sep = "."))
   f_met <- file.path(dir, paste("metadata.table", cfg$data_name, "txt", sep = "."))
-  for (f in c(f_otu, f_met)) if (!file.exists(f)) stop("No existe el archivo de entrada: ", f)
-  otu <- read.delim(file = f_otu)                       # [ORIGINAL] read.delim con valores por defecto
+  for (f in c(f_otu, f_met)) if (!file.exists(f)) stop("Input file not found: ", f)
+  otu <- read.delim(file = f_otu)                       # [ORIGINAL] read.delim with default values
   num <- vapply(otu, is.numeric, logical(1))
-  if (!all(num)) {                                      # columna de IDs de OTU con encabezado
+  if (!all(num)) {                                      # OTU ID column with a header
     if (sum(!num) == 1 && !num[1]) { rownames(otu) <- otu[[1]]; otu <- otu[, -1, drop = FALSE] }
-    else stop("La tabla OTU tiene columnas no numéricas: ", paste(names(otu)[!num], collapse = ", "))
+    else stop("The OTU table has non-numeric columns: ", paste(names(otu)[!num], collapse = ", "))
   }
   colnames(otu) <- if (cfg$strip_x == "all") gsub("X", "", colnames(otu)) else
     sub("^X(?=[0-9])", "", colnames(otu), perl = TRUE)
   met <- read.delim(file = f_met)
   idc <- cfg$id_column[[amp]]
-  if (!idc %in% names(met)) stop("La columna de ID '", idc, "' no está en ", f_met)
+  if (!idc %in% names(met)) stop("ID column '", idc, "' is not in ", f_met)
   met[[idc]] <- as.character(met[[idc]])
   ids_match <- data.frame(
-    check = c("muestras en tabla OTU", "muestras en metadatos", "IDs duplicados en metadatos",
-              "IDs duplicados en tabla OTU", "en OTU y no en metadatos", "en metadatos y no en OTU",
-              "IDs de metadatos que contienen 'X'"),
+    check = c("samples in OTU table", "samples in metadata", "duplicated IDs in metadata",
+              "duplicated IDs in OTU table", "in OTU but not in metadata", "in metadata but not in OTU",
+              "metadata IDs containing 'X'"),
     n = c(ncol(otu), nrow(met), sum(duplicated(met[[idc]])), sum(duplicated(colnames(otu))),
           length(setdiff(colnames(otu), met[[idc]])), length(setdiff(met[[idc]], colnames(otu))),
           sum(grepl("X", met[[idc]]))),
@@ -81,7 +81,7 @@ load_amplicon <- function(amp, cfg) {
             paste(setdiff(met[[idc]], colnames(otu)), collapse = ";"),
             paste(met[[idc]][grepl("X", met[[idc]])], collapse = ";")),
     stringsAsFactors = FALSE)
-  if (any(duplicated(met[[idc]]))) stop("IDs duplicados en metadatos (", amp, "). Ver id_matching.tsv")
+  if (any(duplicated(met[[idc]]))) stop("Duplicated IDs in metadata (", amp, "). See id_matching.tsv")
   rownames(met) <- met[[idc]]
   met <- met[order(met[[idc]]), , drop = FALSE]
   common <- colnames(otu)[colnames(otu) %in% rownames(met)]
@@ -94,14 +94,14 @@ apply_filters <- function(met, amp, cfg) {
   ex_s <- cfg$exclude_sampling[[amp]] %||% character(0)
   ex_c <- cfg$exclude_compartment[[amp]] %||% character(0)
   keep <- rep(TRUE, nrow(met))
-  # subset(met, x != "A") del original descarta también los NA de esa columna
+  # the original subset(met, x != "A") also drops the NAs of that column
   if (length(ex_s)) keep <- keep & !is.na(met$sampling) & !(met$sampling %in% ex_s)
   if (length(ex_c)) keep <- keep & !is.na(met$compartment) & !(met$compartment %in% ex_c)
   keep <- keep & !is.na(met$treatment) & met$treatment %in% cfg$treatments_keep
   rep_df <- data.frame(
-    step = c("muestras con metadatos", paste0("excluir sampling: ", paste(ex_s, collapse = ",") %||% "-"),
-             paste0("excluir compartment: ", paste(ex_c, collapse = ",")),
-             paste0("conservar treatment: ", paste(cfg$treatments_keep, collapse = ",")), "muestras finales"),
+    step = c("samples with metadata", paste0("exclude sampling: ", paste(ex_s, collapse = ",") %||% "-"),
+             paste0("exclude compartment: ", paste(ex_c, collapse = ",")),
+             paste0("keep treatment: ", paste(cfg$treatments_keep, collapse = ",")), "final samples"),
     n_removed = c(NA, sum(!is.na(met$sampling) & met$sampling %in% ex_s | (length(ex_s) > 0 & is.na(met$sampling))),
                   sum(!is.na(met$compartment) & met$compartment %in% ex_c | (length(ex_c) > 0 & is.na(met$compartment))),
                   sum(is.na(met$treatment) | !met$treatment %in% cfg$treatments_keep), NA),
@@ -111,34 +111,34 @@ apply_filters <- function(met, amp, cfg) {
 
 prepare_factors <- function(met, cfg) {
   for (v in cfg$factors) {
-    if (!v %in% names(met)) stop("Falta la columna '", v, "' en los metadatos.")
+    if (!v %in% names(met)) stop("Column '", v, "' is missing from the metadata.")
     x   <- as.character(met[[v]])
     unk <- setdiff(unique(x[!is.na(x)]), cfg$level_order)
-    if (length(unk)) stop("Nivel(es) no reconocido(s) en '", v, "': ", paste(unk, collapse = ", "),
-                          ". factor(level = pc) los convertiría en NA. Añádelos a cfg$level_order.")
+    if (length(unk)) stop("Unrecognized level(s) in '", v, "': ", paste(unk, collapse = ", "),
+                          ". factor(level = pc) would turn them into NA. Add them to cfg$level_order.")
     met[[v]] <- factor(x, levels = intersect(cfg$level_order, unique(x)))
   }
   reg <- unname(cfg$region_map[as.character(met$compartment)])
   met$region <- factor(reg, levels = intersect(cfg$level_order, unique(reg[!is.na(reg)])))
   if (!is.null(cfg$plant_id_columns)) {
     miss <- setdiff(cfg$plant_id_columns, names(met))
-    if (length(miss)) stop("cfg$plant_id_columns contiene columnas inexistentes: ", paste(miss, collapse = ", "))
+    if (length(miss)) stop("cfg$plant_id_columns has columns that do not exist: ", paste(miss, collapse = ", "))
     met$plant_id <- do.call(paste, c(lapply(cfg$plant_id_columns, function(cc) as.character(met[[cc]])), sep = "|"))
     met$plant_id[apply(is.na(met[, cfg$plant_id_columns, drop = FALSE]), 1, any)] <- NA
-    met$plant_id[as.character(met$compartment) == "soil"] <- NA   # el suelo no es una planta
+    met$plant_id[as.character(met$compartment) == "soil"] <- NA   # soil is not a plant
   } else met$plant_id <- NA_character_
   met
 }
 
-# ------------------------------------------------- revisión de metadatos ----
+# ------------------------------------------------- metadata checks ---------
 factor_relation <- function(a, b) {
   ok <- !is.na(a) & !is.na(b)
   tab <- table(droplevels(as.factor(a[ok])), droplevels(as.factor(b[ok])))
-  if (nrow(tab) < 2 || ncol(tab) < 2) return(c(relation = "un solo nivel", empty_cells = NA))
+  if (nrow(tab) < 2 || ncol(tab) < 2) return(c(relation = "single level", empty_cells = NA))
   a_in_b <- all(rowSums(tab > 0) == 1); b_in_a <- all(colSums(tab > 0) == 1)
   empty  <- sum(tab == 0)
-  rel <- if (a_in_b && b_in_a) "alias 1:1 (confundidos)" else if (a_in_b) "var1 anidada en var2" else
-    if (b_in_a) "var2 anidada en var1" else if (empty == 0) "cruzados completos" else "cruzados incompletos"
+  rel <- if (a_in_b && b_in_a) "alias 1:1 (confounded)" else if (a_in_b) "var1 nested in var2" else
+    if (b_in_a) "var2 nested in var1" else if (empty == 0) "fully crossed" else "partially crossed"
   c(relation = rel, empty_cells = empty)
 }
 
@@ -162,11 +162,11 @@ metadata_report <- function(met, cfg, amp, out_dir) {
   write_tsv(ct, file.path(out_dir, "metadata_crosstabs.tsv"))
   cells <- as.data.frame(table(met[, cfg$factors]))
   names(cells)[ncol(cells)] <- "n"
-  cells$status <- ifelse(cells$n == 0, "ausente", ifelse(cells$n == 1, "sin replicación", "replicada"))
+  cells$status <- ifelse(cells$n == 0, "missing", ifelse(cells$n == 1, "unreplicated", "replicated"))
   write_tsv(cells, file.path(out_dir, "metadata_design_cells.tsv"))
   na_tab <- data.frame(variable = names(met), n_NA = vapply(met, function(x) sum(is.na(x) | x == ""), integer(1)))
   write_tsv(na_tab, file.path(out_dir, "metadata_missing_values.tsv"))
-  # Posibles identificadores de planta/réplica
+  # Possible plant/replicate identifiers
   cand <- intersect(c("replica", "plant", "planta", "plant_id", "individuo", "pot", "maceta"), names(met))
   pc <- bind_rows_safe(lapply(cand, function(cc) {
     defs <- list(cc, c("treatment", "sampling", cc), c("treatment", "sampling", "site", cc))
@@ -183,16 +183,16 @@ metadata_report <- function(met, cfg, amp, out_dir) {
   list(levels = lev, relations = rel, cells = cells, plant_check = pc)
 }
 
-# ---------------------------------------------------------- paletas ---------
+# ---------------------------------------------------------- palettes --------
 build_palettes <- function(met, cfg) {
   lv <- function(v) levels(droplevels(met[[v]]))
   map_unnamed <- function(levels, values, what) {
-    if (length(levels) > length(values)) logmsg("AVISO: paleta de ", what, " con menos colores que niveles; se reciclan.")
+    if (length(levels) > length(values)) logmsg("WARNING: ", what, " palette has fewer colours than levels; colours are recycled.")
     stats::setNames(rep(values, length.out = length(levels)), levels)
   }
   tb <- cfg$pal_treatment_box
   miss <- setdiff(lv("treatment"), names(tb))
-  if (length(miss)) { logmsg("AVISO: sin color de caja para ", paste(miss, collapse = ","), "; se usa gris50."); tb[miss] <- "grey50" }
+  if (length(miss)) { logmsg("WARNING: no box colour for ", paste(miss, collapse = ","), "; grey50 is used."); tb[miss] <- "grey50" }
   site_pal <- stats::setNames(cfg$my_pal(max(2, length(lv("site"))))[seq_along(lv("site"))], lv("site"))
   col_nmds <- list(treatment   = map_unnamed(lv("treatment"),   cfg$pal_nmds_treatment,   "treatment"),
                    compartment = map_unnamed(lv("compartment"), cfg$pal_nmds_compartment, "compartment"),
@@ -205,7 +205,7 @@ build_palettes <- function(met, cfg) {
                     compartment = map_unnamed(lv("compartment"), cfg$shapes_nmds_compartment, "shape compartment")))
 }
 
-# ------------------------------------------------------ diseños / paneles ---
+# ------------------------------------------------------ designs / panels -----
 build_designs <- function(met, cfg) {
   vars <- c(cfg$factors, "region")
   vars <- vars[vapply(vars, function(v) nlevels(droplevels(met[[v]])) > 0, logical(1))]
@@ -218,7 +218,7 @@ build_designs <- function(met, cfg) {
       combs <- if (k == 0) list(character(0)) else utils::combn(others, k, simplify = FALSE)
       for (cond in combs) {
         both <- all(c("compartment", "region") %in% c(focal, cond))
-        if (both && !(focal == "compartment" && "region" %in% cond)) next   # region está determinada por compartment
+        if (both && !(focal == "compartment" && "region" %in% cond)) next   # region is determined by compartment
         add("all", focal, cond, rownames(met), "all")
       }
     }
@@ -255,7 +255,7 @@ make_panels <- function(df, focal, cond, cfg) {
   }
   if (nrow(df) == 0) return(list(panels = list(), dropped_soil = dropped_soil))
   if (length(cond) == 0) {
-    pl <- list(df); labs <- "todas las muestras"
+    pl <- list(df); labs <- "all samples"
   } else {
     key <- interaction(lapply(cond, function(v) droplevels(df[[v]])), drop = TRUE, lex.order = TRUE, sep = "\r")
     pl  <- split(df, key, drop = TRUE)
@@ -265,7 +265,7 @@ make_panels <- function(df, focal, cond, cfg) {
   list(panels = stats::setNames(pl, labs), dropped_soil = dropped_soil)
 }
 
-# ------------------------------------------------- dependencia (plantas) ----
+# ------------------------------------------------- dependence (plants) ------
 dependence_code <- function(g, plant) {
   if (all(is.na(plant))) return("unknown")
   ok <- !is.na(plant)
@@ -274,13 +274,13 @@ dependence_code <- function(g, plant) {
   varies <- tapply(as.character(g[ok]), plant[ok], function(x) length(unique(x)) > 1)
   if (any(varies)) "within" else "between"
 }
-dependence_label <- c(unknown = "desconocida (sin ID de planta)",
-                      independent = "independiente (una muestra por planta)",
-                      within = "medidas repetidas: el factor varía dentro de planta",
-                      between = "pseudorreplicación: varias muestras por planta en un mismo grupo")
+dependence_label <- c(unknown = "unknown (no plant ID)",
+                      independent = "independent (one sample per plant)",
+                      within = "repeated measures: the factor varies within plant",
+                      between = "pseudoreplication: several samples per plant in the same group")
 
-# ------------------------------------------------------ pruebas alfa --------
-# FSA >= 0.10 imprime las tablas de dunn.test en consola; se silencian.
+# ------------------------------------------------------ alpha tests ---------
+# FSA >= 0.10 prints the dunn.test tables to the console; they are silenced.
 quiet_dunn <- function(y, g, method = "bh") {
   out <- NULL
   utils::capture.output(suppressMessages(out <- FSA::dunnTest(y ~ g, data = data.frame(y = y, g = g), method = method)))
@@ -291,7 +291,7 @@ shapiro_p <- function(x) {
   if (length(x) < 3 || length(x) > 5000 || stats::sd(x) == 0) return(NA_real_)
   tryCatch(stats::shapiro.test(x)$p.value, error = function(e) NA_real_)
 }
-bf_levene <- function(y, g) {   # Levene centrado en la mediana (Brown-Forsythe)
+bf_levene <- function(y, g) {   # median-centred Levene (Brown-Forsythe)
   z <- abs(y - stats::ave(y, g, FUN = stats::median))
   a <- tryCatch(stats::anova(stats::lm(z ~ g)), error = function(e) NULL)
   if (is.null(a)) return(c(F = NA, p = NA))
@@ -310,14 +310,14 @@ alpha_independent <- function(y, g, cfg) {
     if (normal || any(is.na(sw))) {
       equal <- normal && !is.na(lev[["p"]]) && lev[["p"]] > cfg$alpha_level
       tt <- tryCatch(stats::t.test(y ~ g, var.equal = equal), error = function(e) NULL)
-      if (is.null(tt)) return(c(res, list(test = "t (no calculable: varianza nula)", stat_name = "t", stat = NA, df = NA, p = NA)))
-      return(c(res, list(test = if (equal) "t de Student" else "t de Welch", stat_name = "t",
+      if (is.null(tt)) return(c(res, list(test = "t (not computable: zero variance)", stat_name = "t", stat = NA, df = NA, p = NA)))
+      return(c(res, list(test = if (equal) "Student t" else "Welch t", stat_name = "t",
                          stat = unname(tt$statistic), df = unname(tt$parameter), p = tt$p.value,
-                         note = if (any(is.na(sw))) "normalidad no evaluable en algún grupo; se usa Welch" else "")))
+                         note = if (any(is.na(sw))) "normality not testable in a group; Welch is used" else "")))
     }
     wt <- suppressWarnings(stats::wilcox.test(y ~ g, exact = NULL))
     return(c(res, list(test = "Wilcoxon-Mann-Whitney", stat_name = "W", stat = unname(wt$statistic), df = NA,
-                       p = wt$p.value, note = "no normalidad (Shapiro p <= alfa): prueba de rangos")))
+                       p = wt$p.value, note = "non-normal (Shapiro p <= alpha): rank test")))
   }
   kw <- stats::kruskal.test(y ~ g)
   dn <- tryCatch(quiet_dunn(y, g, tolower(cfg$p_adjust_method)),
@@ -336,7 +336,7 @@ alpha_paired <- function(y, g, plant, cfg) {
   w <- stats::reshape(data.frame(y = y[keep], g = as.character(g[keep]), b = plant[keep]),
                       idvar = "b", timevar = "g", direction = "wide")
   m <- as.matrix(w[, paste0("y.", lv)]); colnames(m) <- lv
-  note <- paste0("bloques completos: ", length(compl), " plantas; descartadas ", sum(!keep), " muestras sin bloque completo")
+  note <- paste0("complete blocks: ", length(compl), " plants; dropped ", sum(!keep), " samples without a complete block")
   if (k == 2) {
     dif <- m[, 1] - m[, 2]; sp <- shapiro_p(dif)
     if (!is.na(sp) && sp > cfg$alpha_level) {
@@ -346,7 +346,7 @@ alpha_paired <- function(y, g, plant, cfg) {
                   pairwise = NULL, note = note, n_used = sum(keep)))
     }
     wt <- suppressWarnings(stats::wilcox.test(m[, 1], m[, 2], paired = TRUE))
-    return(list(test = "Wilcoxon de rangos con signo", stat_name = "V", stat = unname(wt$statistic), df = NA,
+    return(list(test = "Wilcoxon signed-rank", stat_name = "V", stat = unname(wt$statistic), df = NA,
                 p = wt$p.value, normality = paste0("Shapiro (diferencias) p=", fmt_p(sp)), variance = NA,
                 pairwise = NULL, note = note, n_used = sum(keep)))
   }
@@ -354,7 +354,7 @@ alpha_paired <- function(y, g, plant, cfg) {
   prs <- utils::combn(lv, 2, simplify = FALSE)
   pw <- bind_rows_safe(lapply(prs, function(p) {
     wt <- suppressWarnings(stats::wilcox.test(m[, p[1]], m[, p[2]], paired = TRUE))
-    data.frame(comparison = paste(p[1], "-", p[2]), method = "Wilcoxon rangos con signo",
+    data.frame(comparison = paste(p[1], "-", p[2]), method = "Wilcoxon signed-rank",
                statistic = unname(wt$statistic), p = wt$p.value)
   }))
   pw$p_adj_within_panel <- stats::p.adjust(pw$p, method = cfg$p_adjust_method)
@@ -368,34 +368,34 @@ run_alpha_test <- function(d, index, focal, cfg) {
   if (dep == "within") {
     r <- alpha_paired(y, g, plant, cfg)
     if (!is.null(r)) return(c(r, list(dependence = dependence_label[["within"]])))
-    dep_txt <- paste(dependence_label[["within"]], "| bloques incompletos: prueba independiente (dependencia NO modelada)")
+    dep_txt <- paste(dependence_label[["within"]], "| incomplete blocks: independent test (dependence NOT modelled)")
   } else dep_txt <- dependence_label[[dep]]
   if (dep == "between" && cfg$pseudorep_action == "plant_mean") {
     agg <- stats::aggregate(y ~ plant + g, data = data.frame(y = y, plant = plant, g = g), FUN = mean)
     r <- alpha_independent(agg$y, droplevels(agg$g), cfg)
-    r$note <- paste(r$note %||% "", "| índice promediado por planta"); r$n_used <- nrow(agg)
+    r$note <- paste(r$note %||% "", "| index averaged per plant"); r$n_used <- nrow(agg)
     return(c(r, list(dependence = dep_txt)))
   }
   r <- alpha_independent(y, g, cfg); r$n_used <- length(y)
   c(r, list(dependence = dep_txt))
 }
 
-# ------------------------------------------------- permutaciones / beta -----
+# ------------------------------------------------- permutations / beta ------
 perm_design <- function(g, plant, cfg) {
   dep <- dependence_code(g, plant)
   if (dep == "within")
     return(list(how = permute::how(blocks = factor(plant), nperm = cfg$perm_n),
-                note = "permutaciones restringidas dentro de planta (blocks)", dep = dep))
+                note = "permutations restricted within plant (blocks)", dep = dep))
   if (dep == "between") {
     sz <- table(plant)
     if (length(unique(sz)) == 1)
       return(list(how = permute::how(plots = permute::Plots(strata = factor(plant), type = "free"),
                                      within = permute::Within(type = "none"), nperm = cfg$perm_n),
-                  note = "permutación de plantas completas (whole-plot)", dep = dep))
+                  note = "whole plants permuted (whole-plot)", dep = dep))
     return(list(how = permute::how(nperm = cfg$perm_n), dep = dep,
-                note = "pseudorreplicación posible: plantas con distinto número de muestras; permutación libre"))
+                note = "possible pseudoreplication: plants with different numbers of samples; free permutation"))
   }
-  list(how = permute::how(nperm = cfg$perm_n), note = "permutación libre", dep = dep)
+  list(how = permute::how(nperm = cfg$perm_n), note = "free permutation", dep = dep)
 }
 
 n_perm_used <- function(res) {
@@ -411,7 +411,7 @@ beta_tests <- function(dmat, ids, g, plant, cfg) {
   set.seed(cfg$perm_seed)
   ad <- tryCatch(vegan::adonis2(dd ~ g, data = df, permutations = pd$how), error = function(e) e)
   if (inherits(ad, "error")) {
-    pd <- list(how = permute::how(nperm = cfg$perm_n), note = paste("diseño de permutación no aplicable (", conditionMessage(ad), "); permutación libre"), dep = pd$dep)
+    pd <- list(how = permute::how(nperm = cfg$perm_n), note = paste("permutation design not applicable (", conditionMessage(ad), "); free permutation"), dep = pd$dep)
     set.seed(cfg$perm_seed); ad <- vegan::adonis2(dd ~ g, data = df, permutations = pd$how)
   }
   perma <- data.frame(Df = ad$Df[1], Df_resid = ad$Df[2], SumOfSqs = ad$SumOfSqs[1], pseudo_F = ad$F[1],
@@ -425,7 +425,7 @@ beta_tests <- function(dmat, ids, g, plant, cfg) {
       pt <- tryCatch(vegan::permutest(bd, permutations = pd$how, pairwise = k > 2), error = function(e) NULL)
       if (!is.null(pt)) {
         disp <- data.frame(Df = pt$tab$Df[1], F = pt$tab$F[1], p = pt$tab$`Pr(>F)`[1],
-                           n_perm = pt$tab$N.Perm[1], type = "median (betadisper por defecto)",
+                           n_perm = pt$tab$N.Perm[1], type = "median (betadisper default)",
                            mean_dist_by_group = paste(names(bd$group.distances), fmt_num(bd$group.distances, 3), sep = "=", collapse = "; "))
         if (k > 2 && !is.null(pt$pairwise$permuted)) {
           pp <- pt$pairwise$permuted
@@ -453,7 +453,7 @@ beta_tests <- function(dmat, ids, g, plant, cfg) {
   list(permanova = perma, permdisp = disp, permdisp_pw = disp_pw, permanova_pw = pw)
 }
 
-# --------------------------------------------------------- ordenaciones -----
+# --------------------------------------------------------- ordinations ------
 .ORD <- new.env()
 run_nmds <- function(dmat, ids, cfg, ord_id) {
   key <- paste(sort(ids), collapse = ",")
@@ -462,8 +462,8 @@ run_nmds <- function(dmat, ids, cfg, ord_id) {
   set.seed(cfg$nmds_seed)
   m <- tryCatch(vegan::monoMDS(dd, k = cfg$nmds_k), error = function(e) e)   # [ORIGINAL] monoMDS(scaling)
   if (inherits(m, "error")) return(list(ok = FALSE, reason = conditionMessage(m)))
-  conv <- c("1" = "no (se alcanzó maxit)", "2" = "sí (stress < smin)", "3" = "sí (razón de stress)",
-            "4" = "sí (gradiente < sfgrmin)")[as.character(m$icause)]
+  conv <- c("1" = "no (maxit reached)", "2" = "yes (stress < smin)", "3" = "yes (stress ratio)",
+            "4" = "yes (gradient < sfgrmin)")[as.character(m$icause)]
   chk_stress <- NA; chk_conv <- NA
   if (cfg$nmds_check_tries > 0) {
     set.seed(cfg$nmds_seed)
@@ -472,9 +472,9 @@ run_nmds <- function(dmat, ids, cfg, ord_id) {
     if (!is.null(mm)) { chk_stress <- mm$stress; chk_conv <- isTRUE(mm$converged) }
   }
   pts <- data.frame(sample = rownames(m$points), MDS1 = m$points[, 1], MDS2 = m$points[, 2], stringsAsFactors = FALSE)
-  flag <- c(if (m$stress < 1e-4) "stress ~ 0: datos insuficientes para una ordenación fiable",
-            if (!is.na(chk_stress) && chk_stress < m$stress - 0.01) "posible óptimo local (metaMDS encontró menor stress)",
-            if (m$stress > 0.2) "stress > 0.2: representación 2D poco fiable")
+  flag <- c(if (m$stress < 1e-4) "stress ~ 0: too few data for a reliable ordination",
+            if (!is.na(chk_stress) && chk_stress < m$stress - 0.01) "possible local optimum (metaMDS found lower stress)",
+            if (m$stress > 0.2) "stress > 0.2: unreliable 2D representation")
   res <- list(ok = TRUE, ord_id = ord_id, n = length(ids), points = pts, stress = m$stress, icause = m$icause,
               iters = m$iters, converged = unname(conv), check_stress = chk_stress, check_converged = chk_conv,
               flag = paste(flag, collapse = "; "), samples = paste(sort(ids), collapse = ";"))
@@ -482,7 +482,7 @@ run_nmds <- function(dmat, ids, cfg, ord_id) {
   res
 }
 
-# ------------------------------------------------------------ figuras -------
+# ------------------------------------------------------------ figures -------
 save_plot <- function(p, base, width, height, cfg, colormodel = "srgb") {
   files <- character(0)
   f_pdf <- paste0(base, ".pdf")
@@ -490,8 +490,8 @@ save_plot <- function(p, base, width, height, cfg, colormodel = "srgb") {
     grDevices::pdf(f_pdf, width = width, height = height, colormodel = colormodel, compress = cfg$pdf_compress)
     print(p); grDevices::dev.off(); TRUE },
     error = function(e) { if (grDevices::dev.cur() > 1) try(grDevices::dev.off(), silent = TRUE)
-      logmsg("AVISO: no se pudo guardar ", f_pdf, ": ", conditionMessage(e))
-      log_skip("", "figura", "", basename(f_pdf), paste("error al guardar:", conditionMessage(e))); FALSE })
+      logmsg("WARNING: could not save ", f_pdf, ": ", conditionMessage(e))
+      log_skip("", "figure", "", basename(f_pdf), paste("error while saving:", conditionMessage(e))); FALSE })
   if (!ok_pdf) return(files)
   files <- c(files, f_pdf)
   f_svg <- paste0(base, ".svg")
@@ -511,9 +511,9 @@ fig_dims <- function(n, cfg, w1, h1) {
 }
 
 alpha_annotation <- function(r, n_by, excluded, n_panel = NA) {
-  if (is.null(r)) return(paste0("sin prueba\n", n_by))
-  if (!is.na(n_panel) && !is.null(r$n_used) && r$n_used < n_panel) n_by <- paste0(n_by, "\nn usado en la prueba: ", r$n_used,
-    if (grepl("bloques", r$note %||% "")) " (bloques completos por planta)" else if (grepl("planta", r$note %||% "")) " (promedio por planta)" else "")
+  if (is.null(r)) return(paste0("no test\n", n_by))
+  if (!is.na(n_panel) && !is.null(r$n_used) && r$n_used < n_panel) n_by <- paste0(n_by, "\nn used in the test: ", r$n_used,
+    if (grepl("blocks", r$note %||% "")) " (complete blocks per plant)" else if (grepl("plant", r$note %||% "")) " (mean per plant)" else "")
   st <- if (is.na(r$stat)) "" else paste0(r$stat_name, " = ", fmt_num(r$stat), if (!is.na(r$df)) paste0(", gl = ", fmt_num(r$df, if (r$df %% 1 == 0) 0 else 1)) else "", ", ")
   txt <- paste0(r$test, ": ", st, "p = ", fmt_p(r$p), "\n", n_by)
   if (nzchar(excluded)) txt <- paste0(txt, "\nexcluidos (n<min): ", excluded)
@@ -534,13 +534,13 @@ plot_alpha <- function(df, index, focal, ann, pals, cfg, title, n_panels) {
                        hjust = -0.03, vjust = 1.1, size = cfg$annot_size, lineheight = 0.9) +
     ggplot2::scale_x_discrete(labels = function(x) sub(".", "\n", x, fixed = TRUE)) +   # root.endosphere -> root / endosphere
     ggplot2::labs(y = index, title = title) + tema + tema_title
-  if (n_panels > 1 || !identical(unique(as.character(df$panel_label)), "todas las muestras"))
+  if (n_panels > 1 || !identical(unique(as.character(df$panel_label)), "all samples"))
     p <- p + ggplot2::facet_wrap(~panel_label, ncol = min(n_panels, cfg$panel_ncol), scales = "free_x") + tema_multi
   p
 }
 
 plot_nmds <- function(pts, focal, shape_var, ann, pals, cfg, title, n_panels, background = NULL, free = FALSE) {
-  size <- if (n_panels == 1) 7 else 3.5                    # [ORIGINAL] size = 7 en figuras de un panel
+  size <- if (n_panels == 1) 7 else 3.5                    # [ORIGINAL] size = 7 in single-panel figures
   p <- ggplot2::ggplot(pts, ggplot2::aes(x = MDS1, y = MDS2)) +
     ggplot2::geom_hline(yintercept = 0, linetype = 2) + ggplot2::geom_vline(xintercept = 0, linetype = 2)
   if (!is.null(background) && nrow(background))
@@ -553,7 +553,7 @@ plot_nmds <- function(pts, focal, shape_var, ann, pals, cfg, title, n_panels, ba
     ggplot2::geom_text(data = ann, ggplot2::aes(x = -Inf, y = Inf, label = label), inherit.aes = FALSE,
                        hjust = -0.03, vjust = 1.1, size = cfg$annot_size, lineheight = 0.9) +
     ggplot2::labs(x = "NMDS1", y = "NMDS2", title = title) + tema + tema_title
-  if (n_panels > 1 || !identical(unique(as.character(pts$panel_label)), "todas las muestras"))
+  if (n_panels > 1 || !identical(unique(as.character(pts$panel_label)), "all samples"))
     p <- p + ggplot2::facet_wrap(~panel_label, ncol = min(n_panels, cfg$panel_ncol), scales = if (free) "free" else "fixed") + tema_multi
   p
 }
@@ -561,12 +561,12 @@ plot_nmds <- function(pts, focal, shape_var, ann, pals, cfg, title, n_panels, ba
 beta_annotation <- function(bt, ord, n_by, excluded, base_txt) {
   s <- if (is.null(ord) || !isTRUE(ord$ok)) "stress: NA" else
     paste0("stress", base_txt, " = ", fmt_num(ord$stress, 3), " (convergencia: ", ord$converged, ")")
-  if (is.null(bt)) return(paste0(s, "\nsin prueba\n", n_by))
+  if (is.null(bt)) return(paste0(s, "\nno test\n", n_by))
   pm <- bt$permanova
   t1 <- paste0("PERMANOVA: F = ", fmt_num(pm$pseudo_F), ", R² = ", fmt_num(pm$R2, 3), ", p = ", fmt_p(pm$p), " (", pm$n_perm, " perm.)")
-  t2 <- if (is.null(bt$permdisp)) "PERMDISP: no aplicable" else
+  t2 <- if (is.null(bt$permdisp)) "PERMDISP: not applicable" else
     paste0("PERMDISP: F = ", fmt_num(bt$permdisp$F), ", p = ", fmt_p(bt$permdisp$p))
   txt <- paste(s, t1, t2, n_by, sep = "\n")
-  if (nzchar(excluded)) txt <- paste0(txt, "\nexcluidos de la prueba (n<min): ", excluded)
+  if (nzchar(excluded)) txt <- paste0(txt, "\nexcluded from the test (n<min): ", excluded)
   txt
 }

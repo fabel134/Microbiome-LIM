@@ -1,46 +1,47 @@
 # Microbiome-LIM
 
-Scripts de los análisis bioinformáticos del Laboratorio de Interacciones Microbianas (LIM):
-microbioma de agave con mVOCs y SynComs, amplicones 16S/ITS de San Juan Raya y metagenómica.
+Scripts for the bioinformatic analyses of the Laboratory of Microbial Interactions (LIM):
+the agave microbiome with mVOCs and SynComs, 16S/ITS amplicons from San Juan Raya, and
+metagenomics.
 
-Este repositorio contiene **solo código**. Los datos crudos y los resultados están en los
-servidores del grupo; cada carpeta indica qué archivos necesita y dónde poner su ruta.
+This repository holds **code only**. Raw data and results live on the group's servers;
+each folder states which files it needs and where to set their paths.
 
-## Contenido
+## Contents
 
-| Carpeta | Qué contiene | Estado |
+| Folder | What it contains | Status |
 |---|---|---|
-| [`syncom-a-marmorata/`](syncom-a-marmorata/) | Scripts del artículo de SynComs en *A. marmorata*: PERMANOVA, diversidad, morfología | **Reproducible**: ambiente conda, rutas configurables, `run-all.sh` |
-| [`Rscripts/amp_net/`](Rscripts/amp_net/) | Flujo de amplicones 16S/ITS (pasos 0–7): parseo, tablas de OTU, barras, diversidad, enriquecimiento, redes | Rutas fijas con `setwd()`; ver "Pendientes" |
-| [`Rscripts/`](Rscripts/) | Análisis de metagenomas (taxonomía, diversidad, redes, caracterización) | Rutas fijas con `setwd()` |
-| [`scripts_metagenomics/`](scripts_metagenomics/) | Flujo de metagenómica (filtrado, trimming, ensamblaje, binning, asignación taxonómica), una versión por servidor: `mazorka` (PBS), `betterlab`, `alnitak` | Funcional en cada servidor |
-| [`backup_BT/`](backup_BT/) | Respaldo mixto: 8 scripts idénticos a `scripts_metagenomics/betterlab/` y `Rscripts/`, más scripts que solo están aquí (`pipelines/`, `kell-neo/`, `statics/`) y datos | Por reorganizar (ver "Pendientes") |
-| [`LabRot/`](LabRot/) | Diapositivas y scripts de la rotación | Histórico |
+| [`syncom-a-marmorata/`](syncom-a-marmorata/) | Scripts of the SynCom article in *A. marmorata*: PERMANOVA, diversity, morphology | **Reproducible**: conda environment, configurable paths, `run-all.sh` |
+| [`Rscripts/amp_net/`](Rscripts/amp_net/) | 16S/ITS amplicon workflow (steps 0–7): parsing, OTU tables, bar plots, diversity, enrichment, networks | Hard-coded paths with `setwd()`; see "To do" |
+| [`Rscripts/`](Rscripts/) | Metagenome analyses (taxonomy, diversity, networks, characterization) | Hard-coded paths with `setwd()` |
+| [`scripts_metagenomics/`](scripts_metagenomics/) | Metagenomics workflow (filtering, trimming, assembly, binning, taxonomic assignment), one version per server: `mazorka` (PBS), `betterlab`, `alnitak` | Works on each server |
+| [`backup_BT/`](backup_BT/) | Mixed backup: 8 scripts identical to `scripts_metagenomics/betterlab/` and `Rscripts/`, plus scripts found only here (`pipelines/`, `kell-neo/`, `statics/`) and data | To be reorganized (see "To do") |
+| [`LabRot/`](LabRot/) | Slides and scripts from the lab rotation | Archived |
 
-## Reproducir el artículo de SynComs
+## Reproducing the SynCom article
 
-Ver [`syncom-a-marmorata/README.md`](syncom-a-marmorata/README.md). En resumen:
+See [`syncom-a-marmorata/README.md`](syncom-a-marmorata/README.md). In short:
 
 ```bash
 cd syncom-a-marmorata
 conda env create -f environment.yml && conda activate syncom-a-marmorata
-cp paths.example.env paths.env     # editar con las rutas reales
+cp paths.example.env paths.env     # edit with the real paths
 set -a; source paths.env; set +a
 bash run-all.sh all
 ```
 
-## Pendientes para mejorar la reproducibilidad
+## To do for better reproducibility
 
-1. **Quitar rutas fijas** (`setwd("~/abel/...")`, rutas de iCloud y de otros usuarios) en
-   `Rscripts/` y `Rscripts/amp_net/`, usando el mismo esquema de `paths.env`.
-2. **Reorganizar `backup_BT/`:** 8 de sus scripts son copias idénticas de
-   `scripts_metagenomics/betterlab/` y `Rscripts/` y se pueden quitar; los que solo
-   existen ahí (`pipelines/`, `kell-neo/`, `statics/scripts_Irving/`) deberían moverse a
-   su carpeta definitiva. Dentro de `backup_BT/` además `networks/` y
-   `R-analisis/networks/` están repetidos. Git conserva el historial de lo que se quite.
-3. **Datos en el repositorio:** `backup_BT/` incluye tablas, reportes de Kraken y un `.RDS`;
-   los datos deberían vivir en el servidor y documentarse aquí, no versionarse.
-4. **Disponibilidad de datos para la revista:** depositar las lecturas en SRA/ENA y las
-   tablas procesadas y de morfología en Zenodo o Dryad, y citar aquí los identificadores.
-5. **Versión archivada del código:** al aceptar el artículo, crear un *release* y
-   archivarlo en Zenodo para obtener un DOI.
+1. **Remove hard-coded paths** (`setwd("~/abel/...")`, iCloud paths and other users'
+   paths) in `Rscripts/` and `Rscripts/amp_net/`, using the same `paths.env` approach.
+2. **Reorganize `backup_BT/`:** 8 of its scripts are identical copies of files in
+   `scripts_metagenomics/betterlab/` and `Rscripts/` and can be removed; scripts that exist
+   only there (`pipelines/`, `kell-neo/`, `statics/scripts_Irving/`) should move to their
+   final folder. Inside `backup_BT/`, `networks/` and `R-analisis/networks/` are also
+   duplicated. Git keeps the history of anything removed.
+3. **Data in the repository:** `backup_BT/` includes tables, Kraken reports and an `.RDS`
+   file; data should live on the server and be documented here, not versioned.
+4. **Data availability for the journal:** deposit the reads in SRA/ENA and the processed
+   and morphology tables in Zenodo or Dryad, and cite their identifiers here.
+5. **Archived version of the code:** when the article is accepted, create a *release* and
+   archive it in Zenodo to get a DOI.

@@ -1,112 +1,115 @@
-# SynComs en *Agave marmorata* — scripts del artículo
+# SynComs in *Agave marmorata* — article scripts
 
-Scripts que producen las tablas y figuras del artículo sobre comunidades sintéticas
-(SynComs) en *Agave marmorata* (enviado a *Philosophical Transactions of the Royal Society B*).
+Scripts that produce the tables and figures of the article on synthetic communities
+(SynComs) in *Agave marmorata* (submitted to *Philosophical Transactions of the Royal Society B*).
 
-Tratamientos del artículo: **MOCK, PFC y PFCS**. EV y CAMP se excluyen de los análisis
-de microbioma antes de rarefaccionar; en morfología aparecen solo en las figuras de
-seguimiento por planta (`plant-trajectories.R`).
+Treatments in the article: **MOCK, PFC and PFCS**. EV and CAMP are removed from the
+microbiome analyses before rarefaction; in the morphology analyses they appear only in the
+per-plant tracking figures (`plant-trajectories.R`).
 
-## Estructura
+## Structure
 
 ```
 syncom-a-marmorata/
-├── README.md                 este archivo
-├── environment.yml           ambiente conda (R 4.5 + paquetes)
-├── sessionInfo-permanova.txt versiones exactas de la corrida de PERMANOVA
-├── paths.example.env         plantilla de rutas → copiar a paths.env
-├── run-all.sh                corre todo en orden
+├── README.md                 this file
+├── environment.yml           conda environment (R 4.5 + packages)
+├── sessionInfo-permanova.txt exact versions of the PERMANOVA run
+├── paths.example.env         path template → copy to paths.env
+├── run-all.sh                runs everything in order
 ├── microbiome/
-│   ├── PERMANOVA_16S_ITS_soil_sampling.R      PERMANOVA global y por muestreo (16S, ITS)
-│   ├── permanova-by-compartment-and-time.R    PERMANOVA por compartimento y por tiempo
-│   └── diversity-extended/                    diversidad alfa/beta, NMDS (ver su README)
-└── morphology/                                tamaño de hoja y crecimiento
+│   ├── PERMANOVA_16S_ITS_soil_sampling.R      global and per-sampling PERMANOVA (16S, ITS)
+│   ├── permanova-by-compartment-and-time.R    PERMANOVA by compartment and by time
+│   └── diversity-extended/                    alpha/beta diversity, NMDS (see its README)
+└── morphology/                                leaf size and growth
 ```
 
-## Cómo reproducir los resultados
+## How to reproduce the results
 
-**1. Clonar el repositorio** (en el servidor donde están los datos):
+**1. Clone the repository** (on the server that holds the data):
 
 ```bash
 git clone https://github.com/fabel134/Microbiome-LIM.git
 cd Microbiome-LIM/syncom-a-marmorata
 ```
 
-**2. Crear el ambiente conda** (solo la primera vez):
+**2. Create the conda environment** (first time only):
 
 ```bash
 conda env create -f environment.yml
 conda activate syncom-a-marmorata
 ```
 
-**3. Indicar dónde están los datos.** Los datos no están en el repositorio.
+**3. Tell the scripts where the data are.** The data are not stored in this repository.
 
 ```bash
 cp paths.example.env paths.env
-nano paths.env                       # escribe tus rutas reales
-set -a; source paths.env; set +a     # carga las rutas en esta terminal
+nano paths.env                       # write your real paths
+set -a; source paths.env; set +a     # loads the paths in this terminal
 ```
 
-**4. Correr**, de preferencia dentro de `screen` o `tmux` y después de revisar la carga
-del servidor (`htop`, `free -h`):
+**4. Run**, preferably inside `screen` or `tmux` and after checking the server load
+(`htop`, `free -h`):
 
 ```bash
 screen -S syncom
-bash run-all.sh morphology    # minutos
-bash run-all.sh microbiome    # más largo: 1000 permutaciones por prueba
+bash run-all.sh morphology    # minutes
+bash run-all.sh microbiome    # longer: thousands of permutations per test
 ```
 
-Todo se escribe en `$SYNCOM_RESULTS_DIR`, una subcarpeta por análisis. Cada corrida guarda
-un log (`run-all-<fecha>.log`) con el commit usado y un `sessionInfo-run-all.txt`.
+Everything is written to `$SYNCOM_RESULTS_DIR`, one subfolder per analysis. Each run saves
+a log (`run-all-<date>.log`) with the commit used and a `sessionInfo-run-all.txt`.
 
-En RStudio: `readRenviron("syncom-a-marmorata/paths.env")` y después `source()` del script.
+In RStudio: `readRenviron("syncom-a-marmorata/paths.env")`, then `source()` the script.
 
-## Datos de entrada
+## Input data
 
-| Variable | Archivos | Origen |
+| Variable | Files | Origin |
 |---|---|---|
-| `SYNCOM_16S_DIR` | `otu.table.abel.txt`, `metadata.table.abel.txt`, `taxa.table.abel.rdp.txt` | `Rscripts/amp_net/` (pasos 0–2) |
-| `SYNCOM_ITS_DIR` | `otu.table.abel.txt`, `metadata.table.abel.txt`, `taxa.table.abel.uniteall.txt` | `Rscripts/amp_net/` (pasos 0–2) |
-| `SYNCOM_MORPHOLOGY_XLSX` | `mediciones-verificadas.xlsx` | mediciones de campo verificadas contra las hojas de campo |
-| `SYNCOM_FIELD_NOTEBOOK_XLSX` | `Auge-Mezcalero-2022al2023.xlsx` | bitácora (fechas de cada muestreo) |
+| `SYNCOM_16S_DIR` | `otu.table.abel.txt`, `metadata.table.abel.txt`, `taxa.table.abel.rdp.txt` | `Rscripts/amp_net/` (steps 0–2) |
+| `SYNCOM_ITS_DIR` | `otu.table.abel.txt`, `metadata.table.abel.txt`, `taxa.table.abel.uniteall.txt` | `Rscripts/amp_net/` (steps 0–2) |
+| `SYNCOM_MORPHOLOGY_XLSX` | `mediciones-verificadas.xlsx` | field measurements, checked against the field sheets |
+| `SYNCOM_FIELD_NOTEBOOK_XLSX` | `Auge-Mezcalero-2022al2023.xlsx` | field notebook (date of each sampling) |
 
-## Qué script produce qué
+## Which script produces what
 
-### Morfología (`bash run-all.sh morphology`)
+### Morphology (`bash run-all.sh morphology`)
 
-| Paso | Script | Salida principal |
+| Step | Script | Main output |
 |---|---|---|
-| 1 | `growth-rate-leaf-area.R` | datos limpios con ID de planta, tasas por planta, modelo mixto, tasa T0→T6 |
-| 2 | `leaf-area-figures.R`, `leaf-area-T6-T12-single-panel(-en).R`, `leaf-area-T6-T12-violin.R`, `leaf-area-T12-mono-poli.R`, `leaf-area-T18-single-panel-en.R` | área foliar (largo × ancho, sin k) y contrastes vs MOCK |
-| 3 | `figures-by-system(-no-T18).R` | monocultivo vs policultivo |
-| 4 | `growth-per-month-*.R` | crecimiento en cm/mes |
-| 5 | `time-random-effect-comparison.R` | respuesta al revisor (tiempo como efecto aleatorio) |
-| 5 | `plant-trajectories.R` | seguimiento por planta, 6 tratamientos |
-| 5 | `sensitivity-remove-negatives.R` | **exploratorio**, no para el texto principal |
+| 1 | `growth-rate-leaf-area.R` | clean data with plant ID, per-plant rates, mixed model, T0→T6 rate |
+| 2 | `leaf-area-figures.R`, `leaf-area-T6-T12-single-panel(-en).R`, `leaf-area-T6-T12-violin.R`, `leaf-area-T12-mono-poli.R`, `leaf-area-T18-single-panel-en.R` | leaf area (length × width, no k) and contrasts vs MOCK |
+| 3 | `figures-by-system(-no-T18).R` | monoculture vs polyculture |
+| 4 | `growth-per-month-*.R` | growth in cm per month |
+| 5 | `time-random-effect-comparison.R` | reviewer response (time as a random effect) |
+| 5 | `plant-trajectories.R` | per-plant tracking, 6 treatments |
+| 5 | `sensitivity-remove-negatives.R` | **exploratory**, not for the main text |
 
-### Microbioma (`bash run-all.sh microbiome`)
+### Microbiome (`bash run-all.sh microbiome`)
 
-| Script | Salida principal |
+| Script | Main output |
 |---|---|
 | `PERMANOVA_16S_ITS_soil_sampling.R` | `PERMANOVA_all_results.tsv`, `PERMDISP_all_results.tsv`, `PERMANOVA_soil_pairwise_all_results.tsv` |
-| `permanova-by-compartment-and-time.R` | PERMANOVA/PERMDISP por compartimento y tiempo, formato vegan |
-| `diversity-extended/5.-DiversityAnalysis-T12-ITS-16S-extended.R` | Shannon, riqueza, NMDS, `figure_index.tsv` |
-| `diversity-extended/check-figure-files.R` | revisa que los PDF/SVG no estén dañados |
-| `diversity-extended/select-significant-figures.R` | copia las figuras con paneles significativos (BH) |
+| `permanova-by-compartment-and-time.R` | PERMANOVA/PERMDISP by compartment and time, vegan format |
+| `diversity-extended/5.-DiversityAnalysis-T12-ITS-16S-extended.R` | Shannon, richness, NMDS, `figure_index.tsv` |
+| `diversity-extended/check-figure-files.R` | checks that the PDF/SVG files are not corrupted |
+| `diversity-extended/select-significant-figures.R` | copies the figures with significant panels (BH) |
 
-## Semillas y parámetros fijos
+## Seeds and fixed parameters
 
-| Análisis | Permutaciones | Semilla |
+| Analysis | Permutations | Seed |
 |---|---|---|
-| PERMANOVA / PERMDISP (los dos scripts de `microbiome/`) | 9999 | `23171341` |
-| `diversity-extended` (pruebas) | 1000 | `173612`, fijada antes de cada prueba |
-| `diversity-extended` (rarefacción a la profundidad mínima) | — | `23171341` |
-| Bootstrap de tasas por grupo (morfología) | 5000 réplicas | `173612` |
+| PERMANOVA / PERMDISP (the two scripts in `microbiome/`) | 9999 | `23171341` |
+| `diversity-extended` (tests) | 1000 | `173612`, set before each test |
+| `diversity-extended` (rarefaction to the minimum depth) | — | `23171341` |
+| Group-rate bootstrap (morphology) | 5000 replicates | `173612` |
 
-## Pendientes conocidos
+## Known open issues
 
-- **Distancia de Bray-Curtis no comparable entre análisis:** `diversity-extended` usa
-  `binary = TRUE` (como el script original), mientras que los PERMANOVA usan
-  `binary = FALSE`. Hay que decidir una y usarla en ambos antes de reportar.
-- `data_name = "abel"` aparece en los nombres de las tablas de entrada; conviene
-  renombrar los archivos con el nombre del proyecto (sin nombres de personas).
+- **Bray-Curtis is not comparable between analyses:** `diversity-extended` uses
+  `binary = TRUE` (as in the original script), while the PERMANOVA scripts use
+  `binary = FALSE`. Choose one and use it in both before reporting.
+- `data_name = "abel"` appears in the names of the input tables; the files should be
+  renamed with the project name (no personal names).
+- Column names and values in the data and some figure labels are in Spanish
+  (`tiempo`, `tratamiento`, `Monocultivo`…), because they match the field spreadsheets.
+  The `-en` scripts produce the English versions of the figures.

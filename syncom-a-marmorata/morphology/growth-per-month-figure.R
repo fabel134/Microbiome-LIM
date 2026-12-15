@@ -1,12 +1,12 @@
 #!/usr/bin/env Rscript
 # =============================================================================
 # growth-per-month-figure.R
-# Figura: ¿Cuántos centímetros crecen las hojas por cada mes?
-# Usa las salidas de growth-rate-leaf-area.R (MOCK, PFC, PFCS):
-#   per-plant-rates-core.csv         tasas por planta (T6->T12, T12->T18)
-#   per-plant-rates-vs-MOCK-core.csv contrastes vs MOCK (p ajustado FDR)
-#   group-rates-T0-T6-core.csv       tasa por grupo T0->T6 (bootstrap)
-# Uso: Rscript growth-per-month-figure.R <rates.csv> <vsMOCK.csv> <T0T6.csv> <salida>
+# Figure: how many centimetres do leaves grow per month?
+# Uses the outputs of growth-rate-leaf-area.R (MOCK, PFC, PFCS):
+#   per-plant-rates-core.csv         per-plant rates (T6->T12, T12->T18)
+#   per-plant-rates-vs-MOCK-core.csv contrasts vs MOCK (FDR-adjusted p)
+#   group-rates-T0-T6-core.csv       group rate T0->T6 (bootstrap)
+# Usage: Rscript growth-per-month-figure.R <rates.csv> <vsMOCK.csv> <T0T6.csv> <out_dir>
 # =============================================================================
 suppressPackageStartupMessages({ library(dplyr); library(tidyr); library(ggplot2) })
 args <- commandArgs(trailingOnly = TRUE)
@@ -21,7 +21,7 @@ pal <- c(MOCK = "gray90", PFC = "#14B291", PFCS = "#2CB5C0")
 vars <- c(largo_cm = "Largo de hoja", ancho_cm = "Ancho de hoja")
 p_star <- function(p) ifelse(is.na(p), "n.e.", ifelse(p < .001, "***", ifelse(p < .01, "**", ifelse(p < .05, "*", "ns"))))
 
-# 1. Tasas por planta: media e IC95% (t de Student) por tratamiento e intervalo
+# 1. Per-plant rates: mean and 95% CI (Student t) by treatment and interval
 rates <- read.csv(f_rates, check.names = FALSE) %>%
   filter(variable %in% names(vars), intervalo %in% c("T6 -> T12", "T12 -> T18"), tratamiento %in% trt_order)
 meses <- rates %>% distinct(intervalo, meses)
@@ -34,7 +34,7 @@ vs <- read.csv(f_vs, check.names = FALSE) %>%
 per_plant <- per_plant %>% left_join(vs, by = c("variable", "intervalo", "tratamiento")) %>%
   mutate(star = ifelse(tratamiento == "MOCK", "ref", p_star(p_BH)), tipo = "por planta")
 
-# 2. Tasa por grupo T0 -> T6 (en T0 no se midió el largo)
+# 2. Group rate T0 -> T6 (length was not measured at T0)
 t0 <- read.csv(f_t0, check.names = FALSE) %>% filter(variable == "ancho_cm", tratamiento %in% trt_order) %>%
   transmute(variable, intervalo = "T0 -> T6", tratamiento, n = n_T6, media = tasa_abs, ic_inf, ic_sup,
             star = ifelse(tratamiento == "MOCK", "ref", ifelse(dif_signif, "*", "ns")), tipo = "por grupo",
@@ -46,14 +46,14 @@ fig <- bind_rows(per_plant %>% left_join(meses, by = "intervalo"), t0 %>% mutate
          tratamiento = factor(tratamiento, trt_order),
          variable = factor(variable, names(vars)),
          valor = sprintf("%+.2f", media))
-# Panel vacío de largo T0->T6 con nota
+# Empty panel for length T0->T6, with a note
 nota <- tibble(variable = factor("largo_cm", names(vars)),
                intervalo_lab = factor(levels(fig$intervalo_lab)[1], levels(fig$intervalo_lab)),
                y = 0, txt = "sin dato\n(largo no medido en T0)")
 write.csv(fig %>% select(variable, intervalo, meses, tratamiento, n, media, ic_inf, ic_sup, star, tipo),
           file.path(out_dir, "growth-per-month-summary.csv"), row.names = FALSE)
 
-# 3. Figura
+# 3. Figure
 tema <- theme(axis.text.x = element_text(color = "black", size = 12, family = "sans"),
               axis.text.y = element_text(color = "black", size = 12, vjust = 0.5, family = "sans"),
               axis.title = element_text(color = "black", size = 12, face = "bold", family = "sans"),
@@ -93,4 +93,4 @@ p <- ggplot(fig, aes(intervalo_lab, media, group = tratamiento)) +
          "*** p<0.001  ** p<0.01  * p<0.05  ns = no significativo  n.e. = no estimable (MOCK con n<3). Meses calculados con las fechas reales de medición.")) +
   theme_bw(base_family = "sans") + tema
 ggsave(file.path(out_dir, "growth-cm-per-month.png"), p, width = 12, height = 5.8, dpi = 300)
-cat("Listo:", normalizePath(out_dir), "\n")
+cat("Done:", normalizePath(out_dir), "\n")

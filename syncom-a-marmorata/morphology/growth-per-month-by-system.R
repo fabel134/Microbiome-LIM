@@ -124,4 +124,4 @@ p <- ggplot(fig, aes(intervalo_lab, media, group = tratamiento)) +
          "n.e. = no estimable: MOCK tiene menos de 3 plantas en ese intervalo y sistema (policultivo: MOCK n=1 en T6→T12 y n=0 en T12→T18).  ** p<0.01  * p<0.05  ns = no significativo.")) +
   theme_bw(base_family = "sans") + tema
 ggsave(file.path(out_dir, "growth-cm-per-month-mono-poli.png"), p, width = 14, height = 8.5, dpi = 300)
-cat("Listo:", normalizePath(out_dir), "\n")
+cat("Done:", normalizePath(out_dir), "\n")

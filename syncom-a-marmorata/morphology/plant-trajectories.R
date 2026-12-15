@@ -1,10 +1,10 @@
 #!/usr/bin/env Rscript
 # =============================================================================
 # plant-trajectories.R
-# Seguimiento por planta: valores de cada planta en T6, T12 (M/P) y T18 (M/P).
-# Entrada: clean-data-with-plant-id.csv (salida de growth-rate-leaf-area.R)
-# Salidas: una figura por tratamiento (un panel por planta) + tabla CSV ancha.
-# Uso: Rscript plant-trajectories.R <clean-data-with-plant-id.csv> <salida>
+# Per-plant tracking: values of each plant at T6, T12 (M/P) and T18 (M/P).
+# Input: clean-data-with-plant-id.csv (output of growth-rate-leaf-area.R)
+# Outputs: one figure per treatment (one panel per plant) + a wide CSV table.
+# Usage: Rscript plant-trajectories.R <clean-data-with-plant-id.csv> <out_dir>
 # =============================================================================
 suppressPackageStartupMessages({ library(dplyr); library(tidyr); library(ggplot2) })
 args <- commandArgs(trailingOnly = TRUE)
@@ -13,10 +13,10 @@ out_dir <- if (length(args) >= 2) args[2] else "plant-trajectories"
 dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 trt_order <- c("MOCK", "PFC", "PFCS", "CAMP", "EV", "EV+CAMP")
 fechas <- c(T6 = "2023-05-17", T12 = "2023-10-01", T18 = "2024-05-07")
-meses  <- c(T6 = 6.24, T12 = 10.74, T18 = 17.94)   # meses desde T0 (8 nov 2022)
+meses  <- c(T6 = 6.24, T12 = 10.74, T18 = 17.94)   # months since T0 (8 Nov 2022)
 
 d <- read.csv(input, check.names = FALSE) %>% filter(muestreo != "T0")
-# Plantas con seguimiento = medidas en 2 o más tiempos
+# Tracked plants = measured at 2 or more times
 seg <- d %>% group_by(plant_id) %>% filter(n() >= 2) %>% ungroup() %>%
   group_by(plant_id) %>%
   mutate(sistema = first(na.omit(ifelse(muestreo == "T6", NA, sitio))),
@@ -28,7 +28,7 @@ seg <- d %>% group_by(plant_id) %>% filter(n() >= 2) %>% ungroup() %>%
          etiqueta_tiempo = paste0(muestreo, ifelse(muestreo == "T6", "", ifelse(sistema == "monocultivo", "M", "P"))),
          mes = unname(meses[muestreo]))
 
-# ---- Tabla ancha: una fila por planta ---------------------------------------
+# ---- Wide table: one row per plant -----------------------------------------
 w <- seg %>% select(plant_id, num, tratamiento, sistema, medido_en, muestreo, largo_cm, ancho_cm, area_cm2, n_hojas) %>%
   pivot_wider(names_from = muestreo, values_from = c(largo_cm, ancho_cm, area_cm2, n_hojas), names_glue = "{.value}_{muestreo}")
 for (v in c("largo_cm", "ancho_cm", "area_cm2", "n_hojas")) for (p in list(c("T6","T12"), c("T12","T18"), c("T6","T18"))) {
@@ -42,9 +42,9 @@ cols <- c("plant_id", "tratamiento", "sistema", "medido_en",
           as.vector(outer(c("largo_cm", "ancho_cm", "area_cm2", "n_hojas"), c("T6", "T12", "T18"), paste, sep = "_")))
 cols <- c(cols, grep("^(cambio|tasa)_", names(w), value = TRUE))
 w <- w %>% arrange(tratamiento, num) %>% select(any_of(cols)) %>% mutate(across(where(is.numeric), ~ round(.x, 2)))
-write.csv(w, file.path(out_dir, "seguimiento-por-planta.csv"), row.names = FALSE, na = "")
+write.csv(w, file.path(out_dir, "per-plant-tracking.csv"), row.names = FALSE, na = "")
 
-# ---- Figuras: un panel por planta, una figura por tratamiento -----------------
+# ---- Figures: one panel per plant, one figure per treatment ---------------
 long <- seg %>% select(plant_id, num, tratamiento, sistema, etiqueta_tiempo, mes, largo_cm, ancho_cm) %>%
   pivot_longer(c(largo_cm, ancho_cm), names_to = "medida", values_to = "valor") %>%
   mutate(medida = factor(medida, c("largo_cm", "ancho_cm"), labels = c("Largo", "Ancho")),
@@ -72,7 +72,7 @@ for (t in trt_order) {
                           "Largo = 3a hoja desde el centro; ancho = ancho máximo de esa hoja.\n",
                           "Fechas: T6 17 may 2023, T12 1 oct 2023, T18 7 may 2024. Si falta un punto, la planta no se midió en ese tiempo.")) +
     tema
-  ggsave(file.path(out_dir, paste0("seguimiento-", gsub("\\+", "-", t), ".png")), p,
+  ggsave(file.path(out_dir, paste0("tracking-", gsub("\\+", "-", t), ".png")), p,
          width = 2.1 * nc + 1, height = 2.0 * nr + 1.6, dpi = 250, limitsize = FALSE)
 }
-cat("Listo:", normalizePath(out_dir), "\n")
+cat("Done:", normalizePath(out_dir), "\n")
