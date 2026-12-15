@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 # =============================================================================
 # leaf-area-T12-mono-poli.R
-# Leaf area (largo x ancho, no k) at T12 only, Monocultivo vs Policultivo,
+# Leaf area (length x width, no k) at T12 only, monoculture vs polyculture,
 # MOCK / PFC / PFCS. One measurement per plant at T12 -> plain linear model
 #   log(area) ~ 0 + cell(treatment x system)
 # Contrasts: (a) Mono vs Poli within each treatment (FDR over 3);
@@ -101,4 +101,4 @@ p <- ggplot(d, aes(tratamiento, area)) +
          "Modelo lineal log(área) ~ tratamiento × sistema. MOCK policultivo incluye las plantas 293 y 407 (medidas solo en T12).  *** p<0.001  ** p<0.01  * p<0.05  ns = no significativo.")) +
   tema
 ggsave(file.path(out_dir, "leaf-area-T12-mono-poli.png"), p, width = 11, height = 7, dpi = 300)
-cat("Listo:", normalizePath(out_dir), "\n")
+cat("Done:", normalizePath(out_dir), "\n")

@@ -110,4 +110,4 @@ p <- ggplot(fig, aes(intervalo_lab, tasa, group = tratamiento)) +
          "n.e. = no estimable: algún grupo (MOCK o tratamiento, al inicio o al final) tiene menos de 3 plantas.  *** p<0.001  ** p<0.01  * p<0.05  ns = no significativo.")) +
   theme_bw(base_family = "sans") + tema
 ggsave(file.path(out_dir, "growth-cm-per-month-mono-poli-group-means.png"), p, width = 14, height = 8.5, dpi = 300)
-cat("Listo:", normalizePath(out_dir), "\n")
+cat("Done:", normalizePath(out_dir), "\n")

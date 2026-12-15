@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 # =============================================================================
 # leaf-area-figures.R
-# Leaf area = largo x ancho (no shape coefficient k), MOCK / PFC / PFCS.
+# Leaf area = length x width (columns largo_cm x ancho_cm; no shape coefficient k), MOCK / PFC / PFCS.
 #  Fig A: leaf area by time, treatment and system (Monocultivo | Policultivo),
 #         with and without T18. Mixed model log(area) ~ 0 + cell + (1 | plant).
 #  Fig B: leaf area at T6 only (one measurement per plant -> plain linear
@@ -128,4 +128,4 @@ p6 <- ggplot(d6, aes(tratamiento, area)) +
          "*** p<0.001  ** p<0.01  * p<0.05  ns = no significativo.")) + tema +
   theme(legend.position = "none")
 ggsave(file.path(out_dir, "leaf-area-T6.png"), p6, width = 6.5, height = 6, dpi = 300)
-cat("Listo:", normalizePath(out_dir), "\n")
+cat("Done:", normalizePath(out_dir), "\n")

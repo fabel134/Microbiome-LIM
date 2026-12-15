@@ -1,121 +1,121 @@
-# Diversidad alfa y beta ampliada — SynComs en *Agave marmorata*
+# Extended alpha and beta diversity — SynComs in *Agave marmorata*
 
-Esta carpeta contiene tres scripts que sustituyen el uso interactivo de `5.-DiversityAnalysis-T12-ITS-16S.R`. El original se conserva sin cambios.
+This folder holds three scripts that replace the interactive use of `5.-DiversityAnalysis-T12-ITS-16S.R`. The original script is kept unchanged in `Rscripts/amp_net/`.
 
-| Archivo | Contenido |
+| File | Contents |
 |---|---|
-| `config-diversity-extended.R` | **Todos** los parámetros editables (rutas, filtros, rarefacción, NMDS, permutaciones, paletas, tema) |
-| `functions-diversity-extended.R` | Funciones: carga, revisión de metadatos, pruebas, ordenaciones y figuras |
-| `5.-DiversityAnalysis-T12-ITS-16S-extended.R` | Script principal: corre 16S e ITS2 por separado |
+| `config-diversity-extended.R` | **All** editable parameters (paths, filters, rarefaction, NMDS, permutations, palettes, theme) |
+| `functions-diversity-extended.R` | Functions: loading, metadata checks, tests, ordinations and figures |
+| `5.-DiversityAnalysis-T12-ITS-16S-extended.R` | Main script: runs 16S and ITS2 separately |
 
-## Cómo ejecutarlo
+## How to run it
 
 ```bash
-cd syncom-a-marmorata                      # dentro de tu copia del repositorio
-set -a; source paths.env; set +a           # rutas de entrada y salida (ver ../README.md)
-screen -S diversidad                       # o tmux; la corrida completa tarda varios minutos por amplicón
-conda activate syncom-a-marmorata          # ambiente creado con environment.yml
+cd syncom-a-marmorata                      # inside your copy of the repository
+set -a; source paths.env; set +a           # input and output paths (see ../README.md)
+screen -S diversity                        # or tmux; a full run takes several minutes per amplicon
+conda activate syncom-a-marmorata          # environment created from environment.yml
 Rscript microbiome/diversity-extended/5.-DiversityAnalysis-T12-ITS-16S-extended.R
 ```
 
-También se puede correr en RStudio: primero `readRenviron("syncom-a-marmorata/paths.env")` y luego `source("syncom-a-marmorata/microbiome/diversity-extended/5.-DiversityAnalysis-T12-ITS-16S-extended.R")`. El script es de un solo núcleo y usa poca memoria. Antes de lanzarlo, revisa la carga del nodo con `htop` y `free -h`.
+It can also be run in RStudio: first `readRenviron("syncom-a-marmorata/paths.env")`, then `source("syncom-a-marmorata/microbiome/diversity-extended/5.-DiversityAnalysis-T12-ITS-16S-extended.R")`. The script uses a single core and little memory. Before starting it, check the node load with `htop` and `free -h`.
 
-**Tiempo esperado.** Lo probé con datos sintéticos de la misma estructura: unas 185 muestras por amplicón, 5 compartimentos, 5 tratamientos y 3 muestreos. Con 199 permutaciones y 3 arranques de diagnóstico, tardó unos 8 min por amplicón en un portátil. Con los valores por defecto (1000 permutaciones, 20 arranques) espera varias veces más; para una prueba rápida baja `cfg$perm_n` y `cfg$nmds_check_tries`.
+**Expected run time.** Tested on synthetic data with the same structure: about 185 samples per amplicon, 5 compartments, 5 treatments and 3 sampling times. With 199 permutations and 3 diagnostic starts it took about 8 min per amplicon on a laptop. With the defaults (1000 permutations, 20 starts) expect several times longer; for a quick test, lower `cfg$perm_n` and `cfg$nmds_check_tries`.
 
-Cada ejecución crea `$SYNCOM_RESULTS_DIR/diversity-extended/run-NNN/`, con NNN incremental, así que **nunca sobrescribe** una corrida anterior.
+Each run creates `$SYNCOM_RESULTS_DIR/diversity-extended/run-NNN/`, with NNN increasing, so it **never overwrites** an earlier run.
 
 ```
 run-NNN/
-├── figure_index.tsv            índice de TODAS las figuras (ver abajo)
-├── figures/<amplicón>/
-│   ├── original/               figuras del script original, corregidas (PDF + SVG)
-│   ├── alpha/                  Shannon y riqueza por diseño
-│   ├── nmds-same-ordination/   la MISMA ordenación de referencia, coloreada por paneles
-│   └── nmds-new-ordination/    una ordenación NUEVA calculada para cada panel
-├── stats/<amplicón>/           tablas TSV (ver abajo)
-├── rds/<amplicón>_diversity_objects.rds
+├── figure_index.tsv            index of ALL figures (see below)
+├── figures/<amplicon>/
+│   ├── original/               figures of the original script, corrected (PDF + SVG)
+│   ├── alpha/                  Shannon and richness by design
+│   ├── nmds-same-ordination/   the SAME reference ordination, coloured by panel
+│   └── nmds-new-ordination/    a NEW ordination computed for each panel
+├── stats/<amplicon>/           TSV tables (see below)
+├── rds/<amplicon>_diversity_objects.rds
 ├── logs/  run_log.txt, run_parameters.tsv, skipped_comparisons.tsv, sessionInfo.txt
-└── scripts/                    copia exacta de los scripts usados en esa corrida
+└── scripts/                    exact copy of the scripts used in that run
 ```
 
-## Qué se corrigió del script original y por qué
+## What was fixed from the original script, and why
 
-| # | Problema en el original | Efecto | Corrección |
+| # | Problem in the original | Effect | Fix |
 |---|---|---|---|
-| 1 | `alpha[met$ID_seq_16s, ]` y el `cbind` usaban siempre la columna de 16S | ITS no corría sin editar a mano | `cfg$id_column` por amplicón |
-| 2 | `ggsave("ITS_sampling.shannon.pdf")` con nombre fijo | Con 16S se guardaba como `ITS_…` | El prefijo sale del amplicón |
-| 3 | `pdf(paste(amplicon, "article_02_", file = …))` | Nombres con espacios (`16S article_02_ sampling-richness.pdf`) | Nombres sin espacios |
-| 4 | En distancia al centroide, `kruskal.test(~site)` seguido de `dunnTest(~treatment)` | El Dunn de *site* probaba en realidad *treatment* | Cada Dunn usa su variable |
-| 5 | Barras de distancia con `fill = c(4 colores)` fijo | Error con 3 muestreos (16S sin T0) | Colores según los niveles presentes |
-| 6 | Paletas NMDS sin nombre | El color cambiaba según los niveles presentes; con 3 tratamientos PFC salía rosa en el NMDS y verde en las cajas | Paleta con nombre fija por conjunto de datos. Con 5 tratamientos reproduce la asignación original: MOCK #000000, EV #EB73B3, PFC #21B087, PFCS #2CB5C0, CAMP #F64971 |
-| 7 | `scale_fill_manual` solo tenía MOCK/PFC/PFCS | EV y CAMP habrían quedado sin color | EV = #EB73B3 y CAMP = #F64971, tomados de la paleta NMDS original |
-| 8 | `base = "silva"` también para ITS | `taxa.table.abel.silva.txt` no existe en ITS; además la tabla de taxonomía no se usa en diversidad | Ya no se carga |
-| 9 | `geom_jitter()` con desplazamiento vertical por defecto | Los puntos se movían ligeramente en el eje y | `height = 0` y semilla fija |
-| 10 | Interacciones de `adonis2` (`sampling*compartment*treatment`) ajustadas sin revisar el diseño | Modelos con celdas vacías o sin réplica | Se ajustan solo si todas las celdas tienen n ≥ 2; si no, se registra el motivo |
-| 11 | Un solo `set.seed(173612)` antes de todas las PERMANOVA | Cada p dependía del orden de ejecución | La semilla se fija antes de **cada** prueba |
-| 12 | Librerías cargadas sin usarse (labdsv, MASS, Rmisc, phyloseq, tidyr, gridExtra, dplyr, stringr) | Dependencias innecesarias | Solo vegan, permute, ggplot2 y FSA (`summarySE` se reemplazó por R base) |
+| 1 | `alpha[met$ID_seq_16s, ]` and the `cbind` always used the 16S column | ITS did not run without manual edits | `cfg$id_column` per amplicon |
+| 2 | `ggsave("ITS_sampling.shannon.pdf")` with a fixed name | 16S output was saved as `ITS_…` | The prefix comes from the amplicon |
+| 3 | `pdf(paste(amplicon, "article_02_", file = …))` | File names with spaces (`16S article_02_ sampling-richness.pdf`) | Names without spaces |
+| 4 | In distance to centroid, `kruskal.test(~site)` followed by `dunnTest(~treatment)` | The Dunn test for *site* actually tested *treatment* | Each Dunn test uses its own variable |
+| 5 | Distance bar plots with a fixed `fill = c(4 colours)` | Error with 3 sampling times (16S has no T0) | Colours follow the levels present |
+| 6 | Unnamed NMDS palettes | Colours changed with the levels present; with 3 treatments PFC was pink in the NMDS and green in the box plots | Fixed named palette per data set. With 5 treatments it reproduces the original mapping: MOCK #000000, EV #EB73B3, PFC #21B087, PFCS #2CB5C0, CAMP #F64971 |
+| 7 | `scale_fill_manual` only had MOCK/PFC/PFCS | EV and CAMP would have had no colour | EV = #EB73B3 and CAMP = #F64971, taken from the original NMDS palette |
+| 8 | `base = "silva"` also for ITS | `taxa.table.abel.silva.txt` does not exist for ITS; the taxonomy table is not used for diversity anyway | No longer loaded |
+| 9 | `geom_jitter()` with default vertical jitter | Points moved slightly on the y axis | `height = 0` and a fixed seed |
+| 10 | `adonis2` interactions (`sampling*compartment*treatment`) fitted without checking the design | Models with empty or unreplicated cells | Fitted only if every cell has n ≥ 2; otherwise the reason is logged |
+| 11 | A single `set.seed(173612)` before all PERMANOVAs | Each p value depended on the order of execution | The seed is set before **each** test |
+| 12 | Libraries loaded but unused (labdsv, MASS, Rmisc, phyloseq, tidyr, gridExtra, dplyr, stringr) | Unnecessary dependencies | Only vegan, permute, ggplot2 and FSA (`summarySE` replaced by base R) |
 
-Sin cambios: rarefacción (`rarefy` para riqueza esperada y `rrarefy` con semilla 23171341 para Shannon), profundidad mínima, transformación (% → log10(x+1) → sqrt), Bray-Curtis con `binary = TRUE`, `monoMDS()` por defecto, 1000 permutaciones, tema, tipografías y orden de categorías (`pc`). Único ajuste en `tema`: `size` → `linewidth` en `element_rect` (renombre de ggplot2; el resultado visual es idéntico).
+Unchanged: rarefaction (`rarefy` for expected richness and `rrarefy` with seed 23171341 for Shannon), minimum depth, transformation (% → log10(x+1) → sqrt), Bray-Curtis with `binary = TRUE`, default `monoMDS()`, 1000 permutations, theme, fonts and category order (`pc`). Only change in `tema`: `size` → `linewidth` in `element_rect` (a ggplot2 rename; the figures look identical).
 
-## Decisiones que necesitan tu confirmación (no cambié el comportamiento)
+## Decisions that need your confirmation (behaviour not changed)
 
-1. **La profundidad de rarefacción cambia al añadir EV y CAMP.** El criterio original es `min(colSums(otu))` de las muestras incluidas. Si alguna muestra EV/CAMP tiene menos lecturas, toda la tabla se rarifica más bajo y **todos** los valores cambian respecto a corridas previas. El log reporta ambas profundidades (con y sin EV/CAMP), y `stats/<amp>/sequencing_depth.tsv` indica qué muestra fija el mínimo. Si prefieres conservar la profundidad de MOCK/PFC/PFCS, pon `cfg$rarefy_depth <- <entero>`.
-2. **`binary = TRUE` anula la transformación.** Con presencia/ausencia, la abundancia relativa, `log10` y `sqrt` no cambian nada: la distancia es Sørensen sobre la tabla rarificada. Tu script de PERMANOVA usa `binary = FALSE` (Bray-Curtis por abundancia), así que los dos análisis no son comparables. Lo mantuve en `TRUE` por ser el original. Decide cuál reportar y unifica (`cfg$bray_binary`).
-3. **`monoMDS()` con un único arranque.** El arranque es `cmdscale` y puede quedar en un óptimo local. Lo conservé, pero cada ordenación se compara con `metaMDS` de 20 arranques (solo diagnóstico, no cambia las figuras). En `nmds_ordinations.tsv`, la columna `flag` marca "posible óptimo local" y stress > 0.2.
-4. **El suelo lleva `treatment = MOCK` en los metadatos.** Por eso se excluye de las comparaciones *de* tratamiento (`cfg$soil_in_treatment_tests = FALSE`). Sí aparece cuando se comparan compartimentos o regiones.
-5. **No hay identificador de planta.** Algunas muestras de compartimentos distintos vienen de la misma planta. Sin un ID, el script no puede modelar esa dependencia y marca las pruebas como "dependencia desconocida". Revisa `stats/<amp>/plant_id_check.tsv`: si `replica`, junto con treatment, sampling y site, identifica plantas que abarcan varios compartimentos, activa `cfg$plant_id_columns <- c("treatment", "sampling", "site", "replica")`. Las muestras de suelo quedan sin ID de planta (NA). Con eso se aplican tres reglas:
-   - Si el factor varía dentro de la planta (compartimento), se usa t pareada o Wilcoxon con signo (2 grupos) y Friedman (≥ 3). En PERMANOVA y PERMDISP las permutaciones quedan restringidas dentro de la planta (`how(blocks = planta)`).
-   - Si el factor es constante dentro de la planta y hay varias muestras por planta en un grupo (pseudorreplicación), se permutan plantas completas cuando el diseño está balanceado. Si no lo está, se marca, o se promedia por planta con `cfg$pseudorep_action = "plant_mean"`.
-   - Si faltan bloques completos, la prueba vuelve a ser independiente y se anota que la dependencia **no** se modeló.
-6. **`gsub("X", "", colnames(otu))`** quita todas las X, no solo el prefijo que agrega R. Se conserva, pero `id_matching.tsv` avisa si algún ID contiene X (`cfg$strip_x = "leading"` lo corrige).
+1. **The rarefaction depth changes when EV and CAMP are added.** The original criterion is `min(colSums(otu))` over the included samples. If an EV/CAMP sample has fewer reads, the whole table is rarefied lower and **all** values change compared with earlier runs. The log reports both depths (with and without EV/CAMP), and `stats/<amp>/sequencing_depth.tsv` shows which sample sets the minimum. To keep the MOCK/PFC/PFCS depth, set `cfg$rarefy_depth <- <integer>`.
+2. **`binary = TRUE` cancels the transformation.** With presence/absence, relative abundance, `log10` and `sqrt` change nothing: the distance is Sørensen on the rarefied table. The PERMANOVA scripts use `binary = FALSE` (abundance-based Bray-Curtis), so the two analyses are not comparable. It is kept as `TRUE` because that is the original. Decide which one to report and use it in both (`cfg$bray_binary`).
+3. **`monoMDS()` with a single start.** The start is `cmdscale` and can end in a local optimum. This is kept, but each ordination is compared with a 20-start `metaMDS` (diagnostic only; the figures do not change). In `nmds_ordinations.tsv`, the `flag` column marks "possible local optimum" and stress > 0.2.
+4. **Soil has `treatment = MOCK` in the metadata.** It is therefore excluded from comparisons *of* treatment (`cfg$soil_in_treatment_tests = FALSE`). It does appear when compartments or regions are compared.
+5. **There is no plant identifier.** Some samples from different compartments come from the same plant. Without an ID the script cannot model that dependence and flags those tests as "unknown dependence". Check `stats/<amp>/plant_id_check.tsv`: if `replica`, together with treatment, sampling and site, identifies plants that span several compartments, set `cfg$plant_id_columns <- c("treatment", "sampling", "site", "replica")`. Soil samples get no plant ID (NA). Three rules then apply:
+   - If the factor varies within a plant (compartment), a paired t test or Wilcoxon signed-rank test (2 groups) or Friedman (≥ 3) is used. In PERMANOVA and PERMDISP, permutations are restricted within plant (`how(blocks = plant)`).
+   - If the factor is constant within a plant and a group has several samples per plant (pseudoreplication), whole plants are permuted when the design is balanced. Otherwise the test is flagged, or samples are averaged per plant with `cfg$pseudorep_action = "plant_mean"`.
+   - If complete blocks are missing, the test falls back to independent samples and records that the dependence was **not** modelled.
+6. **`gsub("X", "", colnames(otu))`** removes every X, not only the prefix R adds. This is kept, but `id_matching.tsv` warns if an ID contains an X (`cfg$strip_x = "leading"` fixes it).
 
-## Qué se analiza
+## What is analysed
 
-Las variables son `compartment`, `treatment`, `sampling`, `site` y `region`. Con base en `cfg$region_map`, `region` es una categoría añadida: *aerial* = leaf.endosphere + phyllosphere, *belowground* = soil + rhizosphere + root.endosphere. Nunca se suman abundancias de muestras distintas, y cada muestra conserva su compartimento (forma del punto en el NMDS, eje x en los gráficos alfa).
+The variables are `compartment`, `treatment`, `sampling`, `site` and `region`. `region` is an added category built from `cfg$region_map`: *aerial* = leaf.endosphere + phyllosphere, *belowground* = soil + rhizosphere + root.endosphere. Abundances of different samples are never summed, and each sample keeps its compartment (point shape in the NMDS, x axis in the alpha plots).
 
-Un **diseño** combina una *variable comparada* (eje x / color) con 0 a 3 *variables de panel* que definen subconjuntos (por ejemplo, tratamientos dentro de cada compartimento × muestreo). Se generan todas las combinaciones válidas, más pares de compartimentos (dentro de cada región y aéreo vs inferior). Cada figura indica en el título qué se compara y qué define el panel.
+A **design** combines a *compared variable* (x axis / colour) with 0 to 3 *panel variables* that define subsets (for example, treatments within each compartment × sampling time). All valid combinations are generated, plus pairs of compartments (within each region and aerial vs belowground). Each figure title states what is compared and what defines the panel.
 
-El script evita duplicados y combinaciones imposibles de forma automática:
+The script avoids duplicates and impossible combinations automatically:
 
-- Si un panel tiene un solo nivel de la variable comparada (anidada o confundida, p. ej. `site` dentro de `sampling`), se omite y se registra.
-- Si dos diseños producen exactamente las mismas particiones de muestras (p. ej. `site` en alias 1:1 con `sampling`), solo se grafica el primero. Las pruebas se reutilizan y llevan `duplicate_of`.
-- Si una "ordenación nueva" tiene las mismas muestras que la de referencia, no se repite.
+- If a panel has a single level of the compared variable (nested or confounded, e.g. `site` within `sampling`), it is skipped and logged.
+- If two designs produce exactly the same sample partitions (e.g. `site` aliased 1:1 with `sampling`), only the first is plotted. The tests are reused and carry `duplicate_of`.
+- If a "new ordination" has the same samples as the reference one, it is not repeated.
 
-### Estadística alfa (por panel, con las muestras de ese panel)
+### Alpha statistics (per panel, using that panel's samples)
 
-- **2 grupos.** Primero se evalúa la normalidad con Shapiro-Wilk por grupo. Si ambos grupos son normales, se revisa la varianza con Levene centrado en la mediana: varianzas iguales → *t* de Student; distintas → *t* de Welch. Si algún grupo no es normal → Wilcoxon-Mann-Whitney.
-- **≥ 3 grupos.** Kruskal-Wallis y Dunn con BH, como en el original.
-- **Grupos con n < `cfg$min_n_group` (3).** Se grafican pero se excluyen de la prueba; el panel lo indica.
-- **Anotación de cada panel.** Muestra la prueba, el estadístico, los gl, la p y el n por grupo, aunque no sea significativa.
+- **2 groups.** Normality is first checked with Shapiro-Wilk per group. If both groups are normal, variances are checked with median-centred Levene: equal variances → Student's *t*; unequal → Welch's *t*. If any group is not normal → Wilcoxon-Mann-Whitney.
+- **≥ 3 groups.** Kruskal-Wallis and Dunn with BH, as in the original.
+- **Groups with n < `cfg$min_n_group` (3).** Plotted but excluded from the test; the panel says so.
+- **Panel annotation.** Shows the test, statistic, df, p and n per group, even when not significant.
 
-### Beta (por panel)
+### Beta (per panel)
 
-- PERMANOVA (`adonis2`, un factor) sobre la submatriz de distancias del panel, con pseudo-F, R², p, número real de permutaciones y n.
-- PERMDISP (`betadisper` + `permutest`) cuando todos los grupos tienen n ≥ 2.
-- PERMANOVA y PERMDISP por pares, con BH, cuando hay ≥ 3 grupos.
-- El stress y la convergencia de `monoMDS` (`icause`) se muestran en la figura y se guardan en `nmds_ordinations.tsv`.
+- PERMANOVA (`adonis2`, one factor) on the panel's distance sub-matrix, with pseudo-F, R², p, the actual number of permutations and n.
+- PERMDISP (`betadisper` + `permutest`) when every group has n ≥ 2.
+- Pairwise PERMANOVA and PERMDISP, with BH, when there are ≥ 3 groups.
+- `monoMDS` stress and convergence (`icause`) are shown in the figure and saved in `nmds_ordinations.tsv`.
 
-### Modelos globales (`permanova_global_models.tsv`)
+### Global models (`permanova_global_models.tsv`)
 
-Incluye los modelos `adonis2` del script original, solo si el diseño lo permite. También incluye un modelo aditivo marginal (`by = "margin"`) sin los factores anidados o en alias; por ejemplo, si `site` está en alias con `sampling`, se conserva `sampling`.
+Includes the `adonis2` models of the original script, only if the design allows them. It also includes a marginal additive model (`by = "margin"`) without nested or aliased factors; for example, if `site` is aliased with `sampling`, `sampling` is kept.
 
-### Comparaciones múltiples (se conservan las p originales; nada se filtra)
+### Multiple comparisons (original p values are kept; nothing is filtered)
 
-- `p_adj_within_panel`: BH entre las comparaciones por pares de un mismo panel.
-- `p_adj_BH_figure`: BH entre los paneles de una misma figura (diseño × índice).
-- `p_adj_BH_all`: BH entre todas las pruebas únicas del amplicón (por índice en alfa; todas las PERMANOVA o PERMDISP de panel en beta). Los duplicados heredan el valor de la prueba original.
+- `p_adj_within_panel`: BH across the pairwise comparisons of one panel.
+- `p_adj_BH_figure`: BH across the panels of one figure (design × index).
+- `p_adj_BH_all`: BH across all unique tests of the amplicon (per index for alpha; all panel PERMANOVAs or PERMDISPs for beta). Duplicates inherit the value of the original test.
 
-## Tablas principales (`stats/<amplicón>/`)
+## Main tables (`stats/<amplicon>/`)
 
-| Archivo | Contenido |
+| File | Contents |
 |---|---|
-| `alpha_by_sample.tsv` | Riqueza, Shannon, profundidad y metadatos por muestra |
-| `alpha_tests.tsv`, `alpha_pairwise.tsv`, `alpha_group_summary.tsv` | Pruebas por panel, comparaciones por pares y descriptivos por grupo |
-| `permanova_panels.tsv`, `permanova_pairwise.tsv` | PERMANOVA por panel y por pares |
-| `permdisp_panels.tsv`, `permdisp_pairwise.tsv` | PERMDISP por panel y por pares |
-| `permanova_global_models.tsv`, `original_tests.tsv` | Modelos globales y pruebas del script original |
-| `nmds_ordinations.tsv`, `nmds_coordinates.tsv`, `nmds_panel_to_ordination.tsv` | Ordenaciones (stress, convergencia, diagnóstico), coordenadas y qué panel usa cuál |
-| `panels.tsv`, `designs.tsv` | Muestras de cada panel; estado de cada diseño |
-| `metadata_*.tsv`, `id_matching.tsv`, `filter_report.tsv`, `sequencing_depth.tsv`, `plant_id_check.tsv` | Revisión de diseño y datos |
+| `alpha_by_sample.tsv` | Richness, Shannon, depth and metadata per sample |
+| `alpha_tests.tsv`, `alpha_pairwise.tsv`, `alpha_group_summary.tsv` | Tests per panel, pairwise comparisons and group descriptives |
+| `permanova_panels.tsv`, `permanova_pairwise.tsv` | PERMANOVA per panel and pairwise |
+| `permdisp_panels.tsv`, `permdisp_pairwise.tsv` | PERMDISP per panel and pairwise |
+| `permanova_global_models.tsv`, `original_tests.tsv` | Global models and the tests of the original script |
+| `nmds_ordinations.tsv`, `nmds_coordinates.tsv`, `nmds_panel_to_ordination.tsv` | Ordinations (stress, convergence, diagnostics), coordinates and which panel uses which |
+| `panels.tsv`, `designs.tsv` | Samples in each panel; status of each design |
+| `metadata_*.tsv`, `id_matching.tsv`, `filter_report.tsv`, `sequencing_depth.tsv`, `plant_id_check.tsv` | Design and data checks |
 
-`figure_index.tsv` vincula cada archivo de figura con su amplicón, tipo, índice, diseño, variable comparada, variables de panel, IDs de panel (ver `panels.tsv` para las muestras), n, filtros, prueba y ordenación. `logs/skipped_comparisons.tsv` explica todo lo que no se pudo ejecutar.
+`figure_index.tsv` links each figure file to its amplicon, type, index, design, compared variable, panel variables, panel IDs (see `panels.tsv` for the samples), n, filters, test and ordination. `logs/skipped_comparisons.tsv` explains everything that could not be run.

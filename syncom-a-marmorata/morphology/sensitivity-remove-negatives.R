@@ -1,10 +1,10 @@
 #!/usr/bin/env Rscript
 # =============================================================================
 # sensitivity-remove-negatives.R
-# Análisis EXPLORATORIO: ¿qué pasa si quitamos las plantas con tasa negativa?
-# ADVERTENCIA: quitar datos según su resultado sesga los promedios hacia arriba.
-# No usar como análisis principal; solo para ver la sensibilidad.
-# Uso: Rscript sensitivity-remove-negatives.R <per-plant-rates-core.csv> <group-rates-T0-T6-core.csv> <salida>
+# EXPLORATORY analysis: what happens if plants with a negative rate are removed?
+# WARNING: removing data based on their result biases the means upwards.
+# Do not use as the main analysis; only to check sensitivity.
+# Usage: Rscript sensitivity-remove-negatives.R <per-plant-rates-core.csv> <group-rates-T0-T6-core.csv> <out_dir>
 # =============================================================================
 suppressPackageStartupMessages({ library(dplyr); library(tidyr); library(ggplot2) })
 args <- commandArgs(trailingOnly = TRUE)
@@ -24,12 +24,12 @@ rates <- read.csv(f_rates, check.names = FALSE) %>%
 dat <- bind_rows(rates %>% mutate(version = versiones[1]),
                  rates %>% filter(tasa_abs >= 0) %>% mutate(version = versiones[2]))
 
-# Cuántas plantas se quitan
+# How many plants are removed
 quitadas <- rates %>% group_by(variable, intervalo, tratamiento) %>%
   summarise(n_total = n(), n_negativas = sum(tasa_abs < 0), n_quedan = sum(tasa_abs >= 0), .groups = "drop")
 write.csv(quitadas, file.path(out_dir, "plants-removed.csv"), row.names = FALSE)
 
-# Media, IC95% y contraste vs MOCK (modelo lineal tasa ~ tratamiento + sistema) en cada versión
+# Mean, 95% CI and contrast vs MOCK (linear model rate ~ treatment + system) in each version
 summ <- dat %>% group_by(version, variable, intervalo, tratamiento) %>%
   summarise(n = n(), media = mean(tasa_abs), de = sd(tasa_abs), .groups = "drop") %>%
   mutate(ic_inf = ifelse(n >= 2, media - qt(.975, n - 1) * de / sqrt(n), NA),
@@ -48,7 +48,7 @@ summ <- summ %>% left_join(contr %>% select(version, variable, intervalo, tratam
                            by = c("version", "variable", "intervalo", "tratamiento")) %>%
   mutate(star = ifelse(tratamiento == "MOCK", "ref", p_star(p_BH)))
 
-# T0 -> T6 (por grupo): no tiene tasas negativas en el ancho, es igual en ambas versiones
+# T0 -> T6 (by group): no negative width rates, so it is the same in both versions
 t0 <- read.csv(f_t0, check.names = FALSE) %>% filter(variable == "ancho_cm", tratamiento %in% trt_order)
 t0 <- bind_rows(lapply(versiones, function(vv) t0 %>% transmute(version = vv, variable, intervalo = "T0 -> T6",
   tratamiento = factor(tratamiento, trt_order), n = n_T6, media = tasa_abs, ic_inf, ic_sup,
@@ -97,4 +97,4 @@ p <- ggplot(fig, aes(intervalo, media, group = tratamiento)) +
          "*** p<0.001  ** p<0.01  * p<0.05  ns = no significativo  n.e. = no estimable (MOCK con n<3). T0→T6 es por grupo y no tiene tasas negativas.")) +
   theme_bw(base_family = "sans") + tema
 ggsave(file.path(out_dir, "growth-cm-per-month-no-negatives.png"), p, width = 12, height = 9, dpi = 300)
-cat("Listo:", normalizePath(out_dir), "\n")
+cat("Done:", normalizePath(out_dir), "\n")

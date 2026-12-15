@@ -1,12 +1,12 @@
 #!/usr/bin/env Rscript
 # =============================================================================
-# figures-by-system.R
-# Figuras separando MONOCULTIVO y POLICULTIVO, con TODAS las mediciones
-# (no se elimina ninguna planta; T18 se estima aunque MOCK tenga n < 3).
-#  1) Tamaño de hoja (área, ancho, largo) por tiempo, tratamiento y sistema
-#  2) Cuántas veces más área foliar que MOCK, por tiempo y sistema
-# Modelo: y ~ 0 + celda(tiempo x tratamiento) + (1 | planta)  [nlme]
-# Uso: Rscript figures-by-system.R <clean-data-with-plant-id.csv> <salida> [MOCK,PFC,PFCS]
+# figures-by-system-no-T18.R
+# Figures split by MONOCULTURE and POLYCULTURE, with ALL measurements
+# (no plant removed; T18 is estimated even though MOCK has n < 3).
+#  1) Leaf size (area, width, length) by time, treatment and system
+#  2) How many times more leaf area than MOCK, by time and system
+# Model: y ~ 0 + cell(time x treatment) + (1 | plant)  [nlme]
+# Usage: Rscript figures-by-system-no-T18.R <clean-data-with-plant-id.csv> <out_dir> [MOCK,PFC,PFCS]
 # =============================================================================
 suppressPackageStartupMessages({ library(dplyr); library(tidyr); library(ggplot2); library(nlme) })
 args <- commandArgs(trailingOnly = TRUE)
@@ -25,9 +25,9 @@ d <- read.csv(input, check.names = FALSE) %>%
   filter(muestreo != "T0", tratamiento %in% trt_order) %>%
   mutate(tratamiento = factor(tratamiento, trt_order), tiempo = factor(tiempo, tiempos)) %>%
   filter(!is.na(tiempo))  # drop T18 rows from the model
-cat("Plantas:", n_distinct(d$plant_id), " mediciones:", nrow(d), "\n")
+cat("Plants:", n_distinct(d$plant_id), " measurements:", nrow(d), "\n")
 
-# ---- Modelo mixto y contrastes vs MOCK en TODOS los tiempos -----------------
+# ---- Mixed model and contrasts vs MOCK at ALL times -----------------------
 res <- list()
 for (v in names(figv)) {
   dv <- d %>% filter(!is.na(.data[[v]])) %>%
@@ -54,7 +54,7 @@ res <- bind_rows(res) %>% group_by(variable) %>% mutate(p_BH = p.adjust(p, "BH")
          star = ifelse(cautela, paste0(p_star(p_BH), "†"), p_star(p_BH)))
 write.csv(res, file.path(out_dir, "contrasts-vs-MOCK-by-system-no-T18.csv"), row.names = FALSE)
 
-# ---- Duplicar T6 en ambos sistemas (antes del trasplante, misma medición) -----
+# ---- Duplicate T6 in both systems (before transplant, same measurement) ----
 sys_view <- function(x) bind_rows(
   x %>% filter(tiempo %in% c("T6", "T12M")) %>% mutate(sistema = "Monocultivo"),
   x %>% filter(tiempo %in% c("T6", "T12P")) %>% mutate(sistema = "Policultivo")) %>%
@@ -73,7 +73,7 @@ tema <- theme_bw(base_family = "sans") +
         plot.title = element_text(size = 14, face = "bold"), plot.subtitle = element_text(size = 11),
         plot.caption = element_text(hjust = 0, size = 9, colour = "grey20"))
 
-# ---- Figura 1: tamaño de hoja ------------------------------------------------
+# ---- Figure 1: leaf size --------------------------------------------------
 fa <- d %>% select(plant_id, tiempo, tratamiento, all_of(names(figv))) %>%
   pivot_longer(all_of(names(figv)), names_to = "variable", values_to = "valor") %>% filter(!is.na(valor)) %>%
   sys_view() %>% mutate(variable = factor(variable, names(figv)))
@@ -101,7 +101,7 @@ p1 <- ggplot(fa, aes(t_lab, valor)) +
   tema + theme(strip.placement = "outside")
 ggsave(file.path(out_dir, "leaf-size-by-time-mono-poli-no-T18.png"), p1, width = 12, height = 11, dpi = 300)
 
-# ---- Figura 2: cuántas veces más área que MOCK ---------------------------------
+# ---- Figure 2: how many times more area than MOCK --------------------------
 fr <- res %>% filter(variable == "area_cm2") %>% mutate(tiempo = factor(tiempo, tiempos)) %>% sys_view() %>%
   mutate(tratamiento = factor(tratamiento, trt_order),
          etiqueta = paste0(sprintf("%.2f", cociente), "×\n", fmt_p(p_BH), " ", star),
@@ -129,4 +129,4 @@ p2 <- ggplot(fr, aes(t_lab, cociente, group = tratamiento)) +
          "T18 se excluyó del análisis porque solo quedaban 1 (mono) y 2 (poli) plantas MOCK.")) +
   tema
 ggsave(file.path(out_dir, "area-vs-MOCK-mono-poli-no-T18.png"), p2, width = 11, height = 6, dpi = 300)
-cat("Listo:", normalizePath(out_dir), "\n")
+cat("Done:", normalizePath(out_dir), "\n")

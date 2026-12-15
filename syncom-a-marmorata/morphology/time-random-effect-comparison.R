@@ -1,14 +1,14 @@
 #!/usr/bin/env Rscript
 # =============================================================================
 # time-random-effect-comparison.R
-# ¿Qué pasa si ponemos el TIEMPO como efecto aleatorio (lo que pidió el revisor)?
-# Se comparan 4 modelos sobre log(área), ancho y largo (T6-T18, MOCK/PFC/PFCS):
-#   M1 "manuscrito": y ~ tratamiento * tiempo           (sin planta: pseudorrepl.)
-#   M2 "revisor":    y ~ tratamiento + (1 | tiempo)      (tiempo aleatorio)
-#   M3 "revisor + planta": y ~ tratamiento + (1 | tiempo) + (1 | planta)
-#   M4 "propuesto":  y ~ tratamiento * tiempo + (1 | planta)
-# Solo usa nlme (viene con R). Uso:
-#   Rscript time-random-effect-comparison.R clean-data-with-plant-id-core.csv salida
+# What happens if TIME is a random effect (as the reviewer asked)?
+# Compares 4 models of log(area), width and length (T6-T18, MOCK/PFC/PFCS):
+#   M1 "manuscript": y ~ treatment * time               (no plant: pseudorepl.)
+#   M2 "reviewer":   y ~ treatment + (1 | time)          (random time)
+#   M3 "reviewer + plant": y ~ treatment + (1 | time) + (1 | plant)
+#   M4 "proposed":   y ~ treatment * time + (1 | plant)
+# Uses only nlme (ships with R). Usage:
+#   Rscript time-random-effect-comparison.R clean-data-with-plant-id-core.csv <out_dir>
 # =============================================================================
 suppressPackageStartupMessages({ library(dplyr); library(tidyr); library(nlme); library(ggplot2) })
 args <- commandArgs(trailingOnly = TRUE)
@@ -29,25 +29,25 @@ for (v in names(vars)) {
   d <- d0 %>% filter(!is.na(.data[[v]])) %>%
     mutate(y = if (v == "area_cm2") log(.data[[v]]) else .data[[v]], todos = factor(1))
 
-  # ---- M1: tiempo fijo, SIN planta (cada medida = una planta) ----------------
+  # ---- M1: fixed time, NO plant (each measurement = one plant) ---------------
   m1 <- lm(y ~ tratamiento * tiempo, data = d)
-  # ---- M2: tiempo ALEATORIO, sin planta --------------------------------------
+  # ---- M2: RANDOM time, no plant ---------------------------------------------
   m2 <- lme(y ~ tratamiento, random = ~ 1 | tiempo, data = d, method = "REML")
-  # ---- M3: tiempo y planta ALEATORIOS (efectos cruzados) ----------------------
-  # nlme maneja efectos cruzados con un grupo único "todos" y bloques pdIdent
+  # ---- M3: RANDOM time and plant (crossed effects) ---------------------------
+  # nlme handles crossed effects with a single group "todos" and pdIdent blocks
   m3 <- lme(y ~ tratamiento, data = d, method = "REML",
             random = list(todos = pdBlocked(list(pdIdent(~ 0 + tiempo), pdIdent(~ 0 + plant_id)))))
-  # ---- M4: tiempo fijo con interacción + planta aleatoria (propuesto) --------
+  # ---- M4: fixed time with interaction + random plant (proposed) ------------
   m4 <- lme(y ~ tratamiento * tiempo, random = ~ 1 | plant_id, data = d, method = "REML")
 
-  # Efecto global de tratamiento (promedio sobre tiempos) -> M2, M3
+  # Overall treatment effect (averaged over times) -> M2, M3
   get_glob <- function(m, nombre) {
     tt <- summary(m)$tTable; rr <- grep("^tratamiento", rownames(tt))
     tibble(variable = v, modelo = nombre, tiempo = "todos (promedio)",
            comparacion = paste(sub("tratamiento", "", rownames(tt)[rr]), "vs MOCK"),
            estimado = tt[rr, "Value"], ee = tt[rr, "Std.Error"], gl = tt[rr, "DF"], p = tt[rr, "p-value"])
   }
-  # Efecto por tiempo (contraste dentro de cada tiempo) -> M1, M4
+  # Effect per time (contrast within each time) -> M1, M4
   get_by_time <- function(m, nombre, is_lm = FALSE) {
     b <- coef(m); if (!is_lm) b <- fixef(m)
     V <- vcov(m); out <- list()
@@ -72,7 +72,7 @@ for (v in names(vars)) {
                         get_glob(m3, "M3 revisor + planta: tiempo y planta aleatorios"),
                         get_by_time(m4, "M4 propuesto: tiempo fijo + planta aleatoria"))
 
-  # Componentes de varianza: ¿cuánta variación explica tiempo vs planta?
+  # Variance components: how much variation does time explain vs plant?
   vc2 <- as.numeric(VarCorr(m2)[, "Variance"])
   vc3 <- VarCorr(m3); v3 <- as.numeric(vc3[, "Variance"])
   vt3 <- v3[grep("^tiempo", rownames(vc3))][1]; vp3 <- v3[grep("^plant_id", rownames(vc3))][1]
@@ -93,7 +93,7 @@ vcomp <- bind_rows(vcomp)
 write.csv(res,   file.path(out_dir, "time-random-model-comparison.csv"), row.names = FALSE)
 write.csv(vcomp, file.path(out_dir, "time-random-variance-components.csv"), row.names = FALSE)
 
-# ---------------------------------------------------------------- figura ----
+# ---------------------------------------------------------------- figure ----
 tema <- theme(axis.text.x = element_text(color = "black", size = 12, family = "sans"),
               axis.text.y = element_text(color = "black", size = 12, vjust = 0.5, family = "sans"),
               axis.title = element_text(color = "black", size = 12, face = "bold", family = "sans"),
@@ -127,4 +127,4 @@ pf <- ggplot(fp, aes(cociente, fila)) +
          "M2 y M3 dan un solo efecto promedio (no dicen en qué tiempo). M1 y M4 dan un efecto por tiempo. T18 no estimable (MOCK n<3).")) +
   theme_bw(base_family = "sans") + tema
 ggsave(file.path(out_dir, "time-random-model-comparison.png"), pf, width = 14, height = 5, dpi = 300)
-cat("Listo:", normalizePath(out_dir), "\n")
+cat("Done:", normalizePath(out_dir), "\n")

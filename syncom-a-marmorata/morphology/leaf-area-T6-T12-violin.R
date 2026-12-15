@@ -1,11 +1,11 @@
 #!/usr/bin/env Rscript
 # =============================================================================
-# leaf-area-T6-T12-single-panel.R
-# Leaf area (largo x ancho, no k) for MOCK / PFC / PFCS at T6, T12M, T12P in a
+# leaf-area-T6-T12-violin.R
+# Leaf area (length x width, no k) for MOCK / PFC / PFCS at T6, T12M, T12P in a
 # single panel (T6 shown once). T18 excluded (MOCK n=1 mono, n=2 poli).
 # Model: log(area) ~ 0 + cell(time x treatment) + (1 | plant)  [nlme, REML]
 # Contrasts vs MOCK within each time; BH-FDR over the 6 contrasts.
-# Usage: Rscript leaf-area-T6-T12-single-panel.R <clean-data-with-plant-id-core.csv> <out_dir>
+# Usage: Rscript leaf-area-T6-T12-violin.R <clean-data-with-plant-id-core.csv> <out_dir>
 # =============================================================================
 suppressPackageStartupMessages({ library(dplyr); library(ggplot2); library(nlme) })
 args <- commandArgs(trailingOnly = TRUE)
@@ -78,4 +78,4 @@ p <- ggplot(d, aes(tiempo, area)) +
          "p ajustado por FDR (6 contrastes).  *** p<0.001  ** p<0.01  * p<0.05  ns = no significativo.  T18 excluido (MOCK n=1 en mono, n=2 en poli).")) +
   tema
 ggsave(file.path(out_dir, "leaf-area-T6-T12-violin.png"), p, width = 10, height = 6.5, dpi = 300)
-cat("Plantas:", n_distinct(d$plant_id), " mediciones:", nrow(d), " ICC:", round(vc[1] / sum(vc), 2), "\n")
+cat("Plants:", n_distinct(d$plant_id), " measurements:", nrow(d), " ICC:", round(vc[1] / sum(vc), 2), "\n")

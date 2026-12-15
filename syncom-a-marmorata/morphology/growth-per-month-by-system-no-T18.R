@@ -1,12 +1,12 @@
 #!/usr/bin/env Rscript
 # =============================================================================
-# growth-per-month-by-system.R
+# growth-per-month-by-system-no-T18.R
 # Figure: leaf growth in cm per month, split by Monocultivo / Policultivo.
 # Inputs (outputs of growth-rate-leaf-area.R, core = MOCK, PFC, PFCS):
 #   per-plant-rates-core.csv     per-plant rates (T6->T12, T12->T18), column 'sistema'
 #   group-rates-T0-T6-core.csv   group rate T0->T6 (bootstrap), pre-transplant
 # No measurements are removed.
-# Usage: Rscript growth-per-month-by-system.R <rates.csv> <T0T6.csv> <out_dir>
+# Usage: Rscript growth-per-month-by-system-no-T18.R <rates.csv> <T0T6.csv> <out_dir>
 # =============================================================================
 suppressPackageStartupMessages({ library(dplyr); library(tidyr); library(ggplot2) })
 args <- commandArgs(trailingOnly = TRUE)
@@ -124,4 +124,4 @@ p <- ggplot(fig, aes(intervalo_lab, media, group = tratamiento)) +
          "n.e. = no estimable: MOCK tiene menos de 3 plantas en ese intervalo y sistema (policultivo: MOCK n=1 en T6→T12). Sin T18 (excluido del análisis).  ** p<0.01  * p<0.05  ns = no significativo.")) +
   theme_bw(base_family = "sans") + tema
 ggsave(file.path(out_dir, "growth-cm-per-month-mono-poli-no-T18.png"), p, width = 14, height = 8.5, dpi = 300)
-cat("Listo:", normalizePath(out_dir), "\n")
+cat("Done:", normalizePath(out_dir), "\n")
