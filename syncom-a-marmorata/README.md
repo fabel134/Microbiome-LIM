@@ -63,6 +63,12 @@ In RStudio: `readRenviron("syncom-a-marmorata/paths.env")`, then `source()` the 
 
 ## Input data
 
+Download the processed data from Zenodo
+([10.5281/zenodo.25224763](https://doi.org/10.5281/zenodo.25224763)) and write the folder
+where you saved them in `paths.env`. The raw reads are in the NCBI Sequence Read Archive,
+BioProject [PRJNA1499858](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1499858); they are only
+needed to rerun the amplicon processing in `Rscripts/amp_net/`.
+
 | Variable | Files | Origin |
 |---|---|---|
 | `SYNCOM_16S_DIR` | `otu.table.abel.txt`, `metadata.table.abel.txt`, `taxa.table.abel.rdp.txt` | `Rscripts/amp_net/` (steps 0–2) |
