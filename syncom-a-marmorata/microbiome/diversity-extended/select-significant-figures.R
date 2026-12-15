@@ -7,8 +7,8 @@
 #  cada una.
 #
 #  Uso:
-#    Rscript select-significant-figures.R /home/abel/paper/claude/resultados_ampliados_syncoms/run-001
-#  (si no se da la ruta, se usa sel$run_dir)
+#    Rscript select-significant-figures.R "$SYNCOM_RESULTS_DIR/diversity-extended/run-001"
+#  (la ruta de la corrida es obligatoria)
 #
 #  La significancia NO está en figure_index.tsv: se toma de
 #    stats/<amplicón>/alpha_tests.tsv      (figuras alfa: panel x índice)
@@ -19,7 +19,7 @@
 
 # ----------------------------------------------------- PARÁMETROS EDITABLES --
 sel <- list(
-  run_dir        = "/home/abel/paper/claude/resultados_ampliados_syncoms/run-001",
+  run_dir        = NA_character_,   # se da como argumento (ver "Uso")
   # Columna de p usada para decidir. De más a menos conservadora:
   #   "p_adj_BH_all"    BH entre todas las pruebas del amplicón (recomendado)
   #   "p_adj_BH_figure" BH entre los paneles de la misma figura
@@ -42,6 +42,8 @@ sel <- list(
 )
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) >= 1) sel$run_dir <- args[1]
+if (is.na(sel$run_dir) || !dir.exists(sel$run_dir))
+  stop("Indica la carpeta de la corrida, p. ej.: Rscript select-significant-figures.R <resultados>/diversity-extended/run-001", call. = FALSE)
 
 # ------------------------------------------------------------- funciones ----
 rd_tsv <- function(f) if (file.exists(f)) read.delim(f, check.names = FALSE, stringsAsFactors = FALSE) else NULL

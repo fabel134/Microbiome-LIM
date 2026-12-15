@@ -9,7 +9,8 @@
 #  tema y orden de categorías del original. Los parámetros están en
 #  config-diversity-extended.R y las funciones en functions-diversity-extended.R
 #
-#  Uso (desde /home/abel/paper/claude), de preferencia dentro de screen/tmux:
+#  Uso (con paths.env cargado; ver syncom-a-marmorata/README.md), de preferencia
+#  dentro de screen/tmux:
 #     Rscript 5.-DiversityAnalysis-T12-ITS-16S-extended.R
 #  o en RStudio: source("5.-DiversityAnalysis-T12-ITS-16S-extended.R")
 # =============================================================================
@@ -21,7 +22,7 @@ get_script_dir <- function() {
     of <- tryCatch(get("ofile", envir = sys.frame(i), inherits = FALSE), error = function(e) NULL)
     if (is.character(of)) return(dirname(normalizePath(of)))
   }
-  "/home/abel/paper/claude"                         # ruta por defecto
+  getwd()                                          # si no se detecta: carpeta actual
 }
 script_dir <- get_script_dir()
 

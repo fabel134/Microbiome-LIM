@@ -41,13 +41,22 @@ amplicons_to_run <- c("16s", "ITS")
 # Same input files used by PERMANOVA_16S_ITS_soil_sampling.R
 data_name <- "abel"   # TODO: rename files to a project name (no student names)
 
+# ---- Paths come from environment variables (see syncom-a-marmorata/paths.example.env) ----
+env_path <- function(var) {
+  p <- Sys.getenv(var, unset = "")
+  if (!nzchar(p)) stop("Environment variable ", var, " is not set. Copy ",
+                       "syncom-a-marmorata/paths.example.env to paths.env, edit it, and load it ",
+                       "(bash: set -a; source paths.env; set +a | R: readRenviron('paths.env')).",
+                       call. = FALSE)
+  path.expand(p)
+}
+
 input_dirs <- c(
-  "16s" = "/data2/<PROJECT>/16s/result",   # TODO: set real path
-  "ITS" = "/data2/<PROJECT>/its/result"    # TODO: set real path
+  "16s" = env_path("SYNCOM_16S_DIR"),
+  "ITS" = env_path("SYNCOM_ITS_DIR")
 )
 
-# Results go to /data2, never to /home
-output_root <- "/data2/<PROJECT>/permanova/by-compartment-and-time"  # TODO
+output_root <- file.path(env_path("SYNCOM_RESULTS_DIR"), "permanova-by-compartment-and-time")
 
 sampling_levels   <- c("T6", "T12M", "T12P")
 # Only these treatments are analysed. Samples with any other treatment

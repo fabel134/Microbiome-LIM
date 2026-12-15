@@ -44,10 +44,20 @@ soil_modes <- c("exclude", "include")
 # taxa.table.<data_name>.<base>.txt
 data_name <- "abel"
 
+# ---- Paths come from environment variables (see syncom-a-marmorata/paths.example.env) ----
+env_path <- function(var) {
+  p <- Sys.getenv(var, unset = "")
+  if (!nzchar(p)) stop("Environment variable ", var, " is not set. Copy ",
+                       "syncom-a-marmorata/paths.example.env to paths.env, edit it, and load it ",
+                       "(bash: set -a; source paths.env; set +a | R: readRenviron('paths.env')).",
+                       call. = FALSE)
+  path.expand(p)
+}
+
 # Input directories
 input_dirs <- c(
-  "16s" = path.expand("~/paper/16s/result"),
-  "ITS" = path.expand("~/paper/its/result")
+  "16s" = env_path("SYNCOM_16S_DIR"),
+  "ITS" = env_path("SYNCOM_ITS_DIR")
 )
 
 # Taxonomic database name appearing in each taxa filename.
@@ -58,9 +68,9 @@ base_by_amplicon <- c(
 )
 
 # Main output directory
-output_root <- path.expand("~/paper/PERMANOVA_results")
+output_root <- file.path(env_path("SYNCOM_RESULTS_DIR"), "permanova-global")
 
-#output_root <- path.expand("~/paper/PERMANOVA_results_jaccard")
+#output_root <- file.path(env_path("SYNCOM_RESULTS_DIR"), "permanova-global-jaccard")
 
 # Expected metadata levels and desired order
 #sampling_levels <- c("T0", "T6", "T12M", "T12P")

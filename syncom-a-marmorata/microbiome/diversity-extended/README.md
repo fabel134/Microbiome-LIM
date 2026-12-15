@@ -11,17 +11,18 @@ Esta carpeta contiene tres scripts que sustituyen el uso interactivo de `5.-Dive
 ## Cómo ejecutarlo
 
 ```bash
-cd /home/abel/paper/claude
-screen -S diversidad            # o tmux; la corrida completa tarda varios minutos por amplicón
-conda activate <tu-ambiente-R>  # R >= 4.3 con vegan, permute, ggplot2, FSA (svglite opcional)
-Rscript 5.-DiversityAnalysis-T12-ITS-16S-extended.R
+cd syncom-a-marmorata                      # dentro de tu copia del repositorio
+set -a; source paths.env; set +a           # rutas de entrada y salida (ver ../README.md)
+screen -S diversidad                       # o tmux; la corrida completa tarda varios minutos por amplicón
+conda activate syncom-a-marmorata          # ambiente creado con environment.yml
+Rscript microbiome/diversity-extended/5.-DiversityAnalysis-T12-ITS-16S-extended.R
 ```
 
-También se puede correr en RStudio con `source("5.-DiversityAnalysis-T12-ITS-16S-extended.R")`. El script es de un solo núcleo y usa poca memoria. Antes de lanzarlo, revisa la carga del nodo con `htop` y `free -h`.
+También se puede correr en RStudio: primero `readRenviron("syncom-a-marmorata/paths.env")` y luego `source("syncom-a-marmorata/microbiome/diversity-extended/5.-DiversityAnalysis-T12-ITS-16S-extended.R")`. El script es de un solo núcleo y usa poca memoria. Antes de lanzarlo, revisa la carga del nodo con `htop` y `free -h`.
 
 **Tiempo esperado.** Lo probé con datos sintéticos de la misma estructura: unas 185 muestras por amplicón, 5 compartimentos, 5 tratamientos y 3 muestreos. Con 199 permutaciones y 3 arranques de diagnóstico, tardó unos 8 min por amplicón en un portátil. Con los valores por defecto (1000 permutaciones, 20 arranques) espera varias veces más; para una prueba rápida baja `cfg$perm_n` y `cfg$nmds_check_tries`.
 
-Cada ejecución crea `resultados_ampliados_syncoms/run-NNN/`, con NNN incremental, así que **nunca sobrescribe** una corrida anterior.
+Cada ejecución crea `$SYNCOM_RESULTS_DIR/diversity-extended/run-NNN/`, con NNN incremental, así que **nunca sobrescribe** una corrida anterior.
 
 ```
 run-NNN/

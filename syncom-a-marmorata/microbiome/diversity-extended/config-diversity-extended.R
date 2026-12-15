@@ -10,14 +10,23 @@
 cfg <- list()
 
 # ---------------------------------------------------------------- Rutas -----
-cfg$script_dir  <- "/home/abel/paper/claude"
+# Las rutas se leen de variables de entorno (ver syncom-a-marmorata/paths.example.env)
+env_path <- function(var) {
+  p <- Sys.getenv(var, unset = "")
+  if (!nzchar(p)) stop("Falta la variable de entorno ", var, ". Copia ",
+                       "syncom-a-marmorata/paths.example.env a paths.env, edítalo y cárgalo ",
+                       "(bash: set -a; source paths.env; set +a | R: readRenviron('paths.env')).",
+                       call. = FALSE)
+  path.expand(p)
+}
+
 # Carpeta raíz de resultados. Cada corrida crea run-001, run-002, ... dentro
 # de ella, de modo que NUNCA se sobrescriben resultados anteriores.
-cfg$output_root <- file.path(cfg$script_dir, "resultados_ampliados_syncoms")
+cfg$output_root <- file.path(env_path("SYNCOM_RESULTS_DIR"), "diversity-extended")
 
 # Carpetas de entrada [ORIGINAL: ~/paper/16s/result y ~/paper/its/result]
-cfg$input_dir <- c("16S"  = "/home/abel/paper/16s/result",
-                   "ITS2" = "/home/abel/paper/its/result")
+cfg$input_dir <- c("16S"  = env_path("SYNCOM_16S_DIR"),
+                   "ITS2" = env_path("SYNCOM_ITS_DIR"))
 cfg$data_name <- "abel"                 # otu.table.<data_name>.txt, metadata.table.<data_name>.txt
 cfg$amplicons <- c("16S", "ITS2")       # bacterias y hongos se analizan por separado
 cfg$id_column <- c("16S" = "ID_seq_16s", "ITS2" = "ID_seq_ITS")

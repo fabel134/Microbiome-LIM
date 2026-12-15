@@ -5,7 +5,7 @@
 #  5.-DiversityAnalysis-T12-ITS-16S-extended.R.
 #
 #  Uso:
-#    Rscript check-figure-files.R /home/abel/paper/claude/resultados_ampliados_syncoms/run-001
+#    Rscript check-figure-files.R "$SYNCOM_RESULTS_DIR/diversity-extended/run-001"
 #
 #  Para cada archivo revisa: que exista, su tamaño, la cabecera "%PDF-",
 #  el marcador final "%%EOF", el número de páginas y, si están disponibles,
@@ -13,7 +13,9 @@
 #  Escribe <run_dir>/logs/figure_file_check.tsv. No modifica ni borra nada.
 # =============================================================================
 args <- commandArgs(trailingOnly = TRUE)
-run_dir <- if (length(args) >= 1) args[1] else "/home/abel/paper/claude/resultados_ampliados_syncoms/run-001"
+if (length(args) < 1 || !dir.exists(args[1]))
+  stop("Indica la carpeta de la corrida, p. ej.: Rscript check-figure-files.R <resultados>/diversity-extended/run-001", call. = FALSE)
+run_dir <- args[1]
 run_dir <- normalizePath(run_dir, mustWork = TRUE)
 
 fi <- read.delim(file.path(run_dir, "figure_index.tsv"), stringsAsFactors = FALSE)
